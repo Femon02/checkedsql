@@ -113,3 +113,60 @@ Appended automatically by `python -m checkedsql`, one entry per run. Do not edit
 - Result: 0/1 matched · no reply 1 · not run 0 · served by another model 0 · tokens in 0 out 0 (as reported by the CLI) · claude -p, model `claude-opus-5-5`, CLI `2.1.49 (Claude Code)` · STOPPED: stopped after question 1: the first model call failed (Failed to authenticate. API Error: 403 {"error":{"type":"forbidden","message":"Request not allowed"}})
 - Audit: `output/runs/run_20261215-212430.json`
 - Audit: `output/runs/run_20261215-212430.md`
+
+## 2026-12-15T21:25:24+08:00 · check-wrong
+
+- Command: `python -m checkedsql --no-variants check-wrong`
+- Commit: `d692d9a`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/wrong_answers.json` sha256 `8cf910e12a405691`
+- Result: Wrong answers caught: 14/18 (0 only by a variant) · blind spots: 4 [databases: original] (questions 16, 5, 7, 17)
+- Audit: `output/checks/check-wrong_20261215-212524.json`
+
+## 2026-12-15T21:25:24+08:00 · check-wrong
+
+- Command: `python -m checkedsql check-wrong`
+- Commit: `d692d9a`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `data/wrong_answers.json` sha256 `8cf910e12a405691`
+- Result: Wrong answers caught: 16/18 (2 only by a variant) · blind spots: 2 [databases: original, quantity-varied] (questions 7, 17)
+- Audit: `output/checks/check-wrong_20261215-212524-2.json`
+
+## 2026-12-15T21:25:24+08:00 · run
+
+- Command: `python -m checkedsql run --replies replays/claude-code-subagents.json`
+- Commit: `d692d9a`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `replays/claude-code-subagents.json` sha256 `4ac3c84a36769cab`
+- Result: 20/20 matched (replay of `claude-code-subagents.json`: no tokens measured)
+- Audit: `output/runs/run_20261215-212524.json`
+- Audit: `output/runs/run_20261215-212524.md`
+
+## 2026-12-15T21:25:29+08:00 · run
+
+- Command: `python -m checkedsql run --replies reports/break/hostile_replies.json --ids 1 2 3 4 5 6 7 8`
+- Commit: `d692d9a`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `reports/break/hostile_replies.json` sha256 `1047195b7d3213f2`
+- Result: 1/8 matched (replay of `hostile_replies.json`: no tokens measured)
+- Audit: `output/runs/run_20261215-212524-2.json`
+- Audit: `output/runs/run_20261215-212524-2.md`
+
+## 2026-12-15T21:25:29+08:00 · doctor
+
+- Command: `python -m checkedsql doctor`
+- Commit: `d692d9a`
+- Python: 3.12.15
+- Result: Ethics gate: PASS · 11/11 checks pass
+- Audit: `output/checks/doctor_20261215-212529.json`
