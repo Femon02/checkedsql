@@ -52,9 +52,7 @@ def _questions(path, limit=None, ids=None):
 
 def _audit(a, name, data, when):
     """Write output/checks/<name>_<time>.json and return its path."""
-    out = Path(a.out_root) / "checks"
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / f"{name}_{when.strftime('%Y%m%d-%H%M%S')}.json"
+    path = runlog.new_path(Path(a.out_root) / "checks", f"{name}_{when.strftime('%Y%m%d-%H%M%S')}", ".json")
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=list) + "\n")
     return path
 
@@ -223,6 +221,8 @@ def cmd_run(a):
                 f"not run {s['verdicts']['NOT_RUN']} · served by another model {s['fallbacks']} · "
                 f"tokens in {s['tokens']['input_tokens']} out {s['tokens']['output_tokens']} (as reported by the CLI)"
                 f" · claude -p, model `{a.model}`, CLI `{source['cli_version']}`")
+    if not db_ok:
+        line = f"UNVERIFIED DATABASE ({db_msg}) · " + line
     md = path.with_suffix(".md")
     md.write_text(report.build(path))
     print(f"\n{line}\nSaved {path}\nSaved {md}\nNext: python -m checkedsql labels {path}")

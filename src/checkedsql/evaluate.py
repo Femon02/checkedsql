@@ -19,7 +19,7 @@ import datetime
 import json
 from pathlib import Path
 
-from . import contract, db, suite as suite_mod
+from . import contract, db, runlog, suite as suite_mod
 
 VERDICTS = ("MATCH", "WRONG_RESULT", "SQL_ERROR", "REFUSED", "CONTRACT_VIOLATION",
             "MODEL_REFUSAL", "MODEL_ERROR", "NOT_RUN", "GOLD_ERROR")
@@ -124,8 +124,6 @@ def _run(suite, db_path, questions, backend, out_dir, echo, source, effort):
         "tokens": {k: _total(r["usage"].get(k) for r in rows if r["verdict"] != "NOT_RUN") for k in TOKEN_KEYS},
         "system_prompt": system,
     }
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / f"run_{started.strftime('%Y%m%d-%H%M%S')}.json"
+    path = runlog.new_path(out_dir, f"run_{started.strftime('%Y%m%d-%H%M%S')}", ".json")
     path.write_text(json.dumps({"summary": summary, "results": rows}, indent=2, ensure_ascii=False) + "\n")
     return path, summary

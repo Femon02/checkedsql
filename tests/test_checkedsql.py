@@ -425,3 +425,11 @@ def test_pinned_database_and_gold_fingerprints_hold():
     m = manifest.load(ROOT / "data" / "MANIFEST.json")
     assert manifest.db_status(m, DB)[0]
     assert manifest.gold_drift(m, db.connect(DB), QUESTIONS) == []
+
+
+def test_two_runs_in_the_same_second_never_overwrite_each_other(tmp_path):
+    """Found 2026-12-15: the subagent replay and the hostile-replies run started in the same second,
+    and the second run file replaced the first."""
+    backend = FakeBackend({_q(1)["question"]: "SELECT COUNT(*) FROM Artist"})
+    paths = {evaluate.run(DB, [_q(1)], backend, out_dir=tmp_path, echo=lambda *_: None)[0] for _ in range(3)}
+    assert len(paths) == 3 and len(list(tmp_path.glob("run_*.json"))) == 3

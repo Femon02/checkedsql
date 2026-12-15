@@ -39,6 +39,21 @@ def git_state(root):
     return head.stdout.strip(), status.stdout.strip() == ""
 
 
+def new_path(folder, stem, suffix):
+    """folder/stem<suffix>, or stem-2, stem-3, ... : an output file is never overwritten.
+    (Found 2026-12-15: two runs started in the same second and the second replaced the first.)"""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while True:
+        path = folder / (f"{stem}{suffix}" if n == 1 else f"{stem}-{n}{suffix}")
+        try:
+            with open(path, "x"):
+                return path
+        except FileExistsError:
+            n += 1
+
+
 def stamp():
     return datetime.datetime.now().astimezone()
 
