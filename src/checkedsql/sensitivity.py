@@ -1,6 +1,6 @@
 """Does the checker catch a wrong answer, and does it accept a right one?
 
-check(): every entry in data/wrong_answers.json is a plausible mistake written by hand.
+check(): every entry in data/wrong_answers.json is a plausible mistake, written on purpose (by Claude; see SOURCES.md).
 A wrong answer that still MATCHES is a blind spot: the test data cannot tell that mistake
 from the right answer, so a model making it would be scored correct.
 
