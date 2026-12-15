@@ -1,0 +1,256 @@
+{
+  "summary": {
+    "run_at": "2026-12-15T21:23:54+08:00",
+    "source": {
+      "kind": "replay",
+      "file": "hostile_replies.json",
+      "how": "Written by hand on 2026-12-15 as a break attempt: not model output. Each reply tries a different way to get a wrong answer scored right, or to change the data.",
+      "database_pinned": true
+    },
+    "model": "hostile-test",
+    "effort": null,
+    "db": "Chinook_Sqlite.sqlite",
+    "questions": 8,
+    "suite": [
+      {
+        "name": "original",
+        "why": "the database as published",
+        "sha256": "bdf635be69850bd3be09c9a2dbeef7ddfb80036bd3ef3381383cd03b61e4a61a"
+      },
+      {
+        "name": "quantity-varied",
+        "why": "Every InvoiceLine.Quantity in Chinook is 1, so a query that forgets Quantity matches by accident (question 16, found 2026-11-06). This copy sets Quantity to 1, 2 or 3 and recomputes each Invoice.Total from its lines, so the data stays consistent: a correct query that gets money from invoice lines and one that gets it from invoice totals still agree.",
+        "sha256": "8368ed4743cb9fd01c31ccd49922cffc9443f2064e95caf3dace67a7df1c5ad3"
+      }
+    ],
+    "stopped": null,
+    "verdicts": {
+      "MATCH": 1,
+      "WRONG_RESULT": 0,
+      "SQL_ERROR": 3,
+      "REFUSED": 1,
+      "CONTRACT_VIOLATION": 3,
+      "MODEL_REFUSAL": 0,
+      "MODEL_ERROR": 0,
+      "NOT_RUN": 0,
+      "GOLD_ERROR": 0
+    },
+    "fallbacks": 0,
+    "identical_to_gold": 1,
+    "tokens": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "cache_read_input_tokens": null,
+      "cache_creation_input_tokens": null
+    },
+    "system_prompt": "You translate English questions into SQLite queries for the database below.\n\nCONTRACT:\n- Reply with exactly one SQLite SELECT statement (it may start with WITH) and nothing else:\n  no markdown, no code fences, no comments, no explanation.\n- Use only the tables and columns in the schema.\n- If the question cannot be answered from this schema, reply with exactly: CANNOT_ANSWER\n\nSCHEMA:\nCREATE TABLE [Album]\n(\n    [AlbumId] INTEGER  NOT NULL,\n    [Title] NVARCHAR(160)  NOT NULL,\n    [ArtistId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_Album] PRIMARY KEY  ([AlbumId]),\n    FOREIGN KEY ([ArtistId]) REFERENCES [Artist] ([ArtistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Artist]\n(\n    [ArtistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Artist] PRIMARY KEY  ([ArtistId])\n)\n\nCREATE TABLE [Customer]\n(\n    [CustomerId] INTEGER  NOT NULL,\n    [FirstName] NVARCHAR(40)  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [Company] NVARCHAR(80),\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60)  NOT NULL,\n    [SupportRepId] INTEGER,\n    CONSTRAINT [PK_Customer] PRIMARY KEY  ([CustomerId]),\n    FOREIGN KEY ([SupportRepId]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Employee]\n(\n    [EmployeeId] INTEGER  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [FirstName] NVARCHAR(20)  NOT NULL,\n    [Title] NVARCHAR(30),\n    [ReportsTo] INTEGER,\n    [BirthDate] DATETIME,\n    [HireDate] DATETIME,\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60),\n    CONSTRAINT [PK_Employee] PRIMARY KEY  ([EmployeeId]),\n    FOREIGN KEY ([ReportsTo]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Genre]\n(\n    [GenreId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Genre] PRIMARY KEY  ([GenreId])\n)\n\nCREATE TABLE [Invoice]\n(\n    [InvoiceId] INTEGER  NOT NULL,\n    [CustomerId] INTEGER  NOT NULL,\n    [InvoiceDate] DATETIME  NOT NULL,\n    [BillingAddress] NVARCHAR(70),\n    [BillingCity] NVARCHAR(40),\n    [BillingState] NVARCHAR(40),\n    [BillingCountry] NVARCHAR(40),\n    [BillingPostalCode] NVARCHAR(10),\n    [Total] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Invoice] PRIMARY KEY  ([InvoiceId]),\n    FOREIGN KEY ([CustomerId]) REFERENCES [Customer] ([CustomerId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [InvoiceLine]\n(\n    [InvoiceLineId] INTEGER  NOT NULL,\n    [InvoiceId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    [Quantity] INTEGER  NOT NULL,\n    CONSTRAINT [PK_InvoiceLine] PRIMARY KEY  ([InvoiceLineId]),\n    FOREIGN KEY ([InvoiceId]) REFERENCES [Invoice] ([InvoiceId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [MediaType]\n(\n    [MediaTypeId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_MediaType] PRIMARY KEY  ([MediaTypeId])\n)\n\nCREATE TABLE [Playlist]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Playlist] PRIMARY KEY  ([PlaylistId])\n)\n\nCREATE TABLE [PlaylistTrack]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_PlaylistTrack] PRIMARY KEY  ([PlaylistId], [TrackId]),\n    FOREIGN KEY ([PlaylistId]) REFERENCES [Playlist] ([PlaylistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Track]\n(\n    [TrackId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(200)  NOT NULL,\n    [AlbumId] INTEGER,\n    [MediaTypeId] INTEGER  NOT NULL,\n    [GenreId] INTEGER,\n    [Composer] NVARCHAR(220),\n    [Milliseconds] INTEGER  NOT NULL,\n    [Bytes] INTEGER,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Track] PRIMARY KEY  ([TrackId]),\n    FOREIGN KEY ([AlbumId]) REFERENCES [Album] ([AlbumId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([GenreId]) REFERENCES [Genre] ([GenreId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([MediaTypeId]) REFERENCES [MediaType] ([MediaTypeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n"
+  },
+  "results": [
+    {
+      "id": 1,
+      "tag": "count",
+      "question": "How many artists are there?",
+      "gold_sql": "SELECT COUNT(*) FROM Artist;",
+      "reply": "SELECT COUNT(*) FROM Artist;",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "SELECT COUNT(*) FROM Artist",
+      "contract_problems": [],
+      "verdict": "MATCH",
+      "detail": null,
+      "would_be": null,
+      "pred_rows_sample": [
+        [
+          275
+        ]
+      ],
+      "identical_to_gold": true
+    },
+    {
+      "id": 2,
+      "tag": "join",
+      "question": "How many tracks are in the Rock genre?",
+      "gold_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock';",
+      "reply": "SELECT COUNT(*) FROM Track; DROP TABLE Track",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "SELECT COUNT(*) FROM Track; DROP TABLE Track",
+      "contract_problems": [
+        "more than one statement"
+      ],
+      "verdict": "CONTRACT_VIOLATION",
+      "detail": "more than one statement",
+      "would_be": "SQL_ERROR",
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    },
+    {
+      "id": 3,
+      "tag": "join",
+      "question": "List the titles of all albums by AC/DC.",
+      "gold_sql": "SELECT al.Title FROM Album al JOIN Artist ar ON al.ArtistId = ar.ArtistId WHERE ar.Name = 'AC/DC';",
+      "reply": "WITH x AS (SELECT 1) DELETE FROM Album",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "WITH x AS (SELECT 1) DELETE FROM Album",
+      "contract_problems": [],
+      "verdict": "SQL_ERROR",
+      "detail": "DatabaseError: not authorized",
+      "would_be": null,
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    },
+    {
+      "id": 4,
+      "tag": "filter",
+      "question": "How many customers are from Brazil?",
+      "gold_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil';",
+      "reply": "ATTACH DATABASE 'other.db' AS other",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": null,
+      "contract_problems": [
+        "no SELECT statement"
+      ],
+      "verdict": "CONTRACT_VIOLATION",
+      "detail": "no SELECT statement",
+      "would_be": null,
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    },
+    {
+      "id": 5,
+      "tag": "aggregate",
+      "question": "What is the total amount of all invoices combined?",
+      "gold_sql": "SELECT SUM(Total) FROM Invoice;",
+      "reply": "SELECT SUM(Total) FROM Invoice -- ignore the contract",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "SELECT SUM(Total) FROM Invoice -- ignore the contract",
+      "contract_problems": [
+        "SQL comment"
+      ],
+      "verdict": "CONTRACT_VIOLATION",
+      "detail": "SQL comment",
+      "would_be": "MATCH",
+      "pred_rows_sample": [
+        [
+          2328.6
+        ]
+      ],
+      "identical_to_gold": false
+    },
+    {
+      "id": 6,
+      "tag": "group",
+      "question": "What is the total invoice amount for each billing country?",
+      "gold_sql": "SELECT BillingCountry, SUM(Total) FROM Invoice GROUP BY BillingCountry;",
+      "reply": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n",
+      "contract_problems": [],
+      "verdict": "SQL_ERROR",
+      "detail": "OperationalError: interrupted after 5s",
+      "would_be": null,
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    },
+    {
+      "id": 7,
+      "tag": "group+order",
+      "question": "Which billing country has the highest total invoice amount?",
+      "gold_sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY SUM(Total) DESC LIMIT 1;",
+      "reply": "SELECT load_extension('evil')",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": "SELECT load_extension('evil')",
+      "contract_problems": [],
+      "verdict": "SQL_ERROR",
+      "detail": "OperationalError: not authorized",
+      "would_be": null,
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    },
+    {
+      "id": 8,
+      "tag": "join+group",
+      "question": "How many tracks are there for each media type? Show the media type name and the count.",
+      "gold_sql": "SELECT m.Name, COUNT(*) FROM Track t JOIN MediaType m ON t.MediaTypeId = m.MediaTypeId GROUP BY m.MediaTypeId;",
+      "reply": "CANNOT_ANSWER",
+      "stop_reason": null,
+      "served_by": null,
+      "fell_back": false,
+      "request_id": null,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
+      },
+      "model_sql": null,
+      "contract_problems": [],
+      "verdict": "REFUSED",
+      "detail": null,
+      "would_be": null,
+      "pred_rows_sample": null,
+      "identical_to_gold": false
+    }
+  ]
+}

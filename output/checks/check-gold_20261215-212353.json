@@ -1,0 +1,1038 @@
+{
+  "errors": 0,
+  "ties": 0,
+  "questions": 20,
+  "database_pinned": true,
+  "database": "database matches the pinned file (bdf635be69850bd3)",
+  "gold_drift": [],
+  "results": [
+    {
+      "id": 1,
+      "question": "How many artists are there?",
+      "db": "original",
+      "rows": [
+        [
+          275
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 2,
+      "question": "How many tracks are in the Rock genre?",
+      "db": "original",
+      "rows": [
+        [
+          1297
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 3,
+      "question": "List the titles of all albums by AC/DC.",
+      "db": "original",
+      "rows": [
+        [
+          "For Those About To Rock We Salute You"
+        ],
+        [
+          "Let There Be Rock"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 4,
+      "question": "How many customers are from Brazil?",
+      "db": "original",
+      "rows": [
+        [
+          5
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 5,
+      "question": "What is the total amount of all invoices combined?",
+      "db": "original",
+      "rows": [
+        [
+          2328.6
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 6,
+      "question": "What is the total invoice amount for each billing country?",
+      "db": "original",
+      "rows": [
+        [
+          "Argentina",
+          37.62
+        ],
+        [
+          "Australia",
+          37.62
+        ],
+        [
+          "Austria",
+          42.62
+        ],
+        [
+          "Belgium",
+          37.62
+        ],
+        [
+          "Brazil",
+          190.1
+        ],
+        [
+          "Canada",
+          303.96
+        ],
+        [
+          "Chile",
+          46.62
+        ],
+        [
+          "Czech Republic",
+          90.24
+        ],
+        [
+          "Denmark",
+          37.62
+        ],
+        [
+          "Finland",
+          41.62
+        ],
+        [
+          "France",
+          195.1
+        ],
+        [
+          "Germany",
+          156.48
+        ],
+        [
+          "Hungary",
+          45.62
+        ],
+        [
+          "India",
+          75.26
+        ],
+        [
+          "Ireland",
+          45.62
+        ],
+        [
+          "Italy",
+          37.62
+        ],
+        [
+          "Netherlands",
+          40.62
+        ],
+        [
+          "Norway",
+          39.62
+        ],
+        [
+          "Poland",
+          37.62
+        ],
+        [
+          "Portugal",
+          77.24
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 7,
+      "question": "Which billing country has the highest total invoice amount?",
+      "db": "original",
+      "rows": [
+        [
+          "USA"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 8,
+      "question": "How many tracks are there for each media type? Show the media type name and the count.",
+      "db": "original",
+      "rows": [
+        [
+          "MPEG audio file",
+          3034
+        ],
+        [
+          "Protected AAC audio file",
+          237
+        ],
+        [
+          "Protected MPEG-4 video file",
+          214
+        ],
+        [
+          "Purchased AAC audio file",
+          7
+        ],
+        [
+          "AAC audio file",
+          11
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 9,
+      "question": "What is the average track length in seconds?",
+      "db": "original",
+      "rows": [
+        [
+          393.59921210391093
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 10,
+      "question": "Which employees report directly to Nancy Edwards? Show first and last name.",
+      "db": "original",
+      "rows": [
+        [
+          "Jane",
+          "Peacock"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 11,
+      "question": "How many invoices were issued in each year?",
+      "db": "original",
+      "rows": [
+        [
+          "2009",
+          83
+        ],
+        [
+          "2010",
+          83
+        ],
+        [
+          "2011",
+          83
+        ],
+        [
+          "2012",
+          83
+        ],
+        [
+          "2013",
+          80
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 12,
+      "question": "List the id and name of every playlist that contains no tracks.",
+      "db": "original",
+      "rows": [
+        [
+          2,
+          "Movies"
+        ],
+        [
+          4,
+          "Audiobooks"
+        ],
+        [
+          6,
+          "Audiobooks"
+        ],
+        [
+          7,
+          "Movies"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 13,
+      "question": "For each support representative, how many customers do they support? Show first name, last name and the count.",
+      "db": "original",
+      "rows": [
+        [
+          "Jane",
+          "Peacock",
+          21
+        ],
+        [
+          "Margaret",
+          "Park",
+          20
+        ],
+        [
+          "Steve",
+          "Johnson",
+          18
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 14,
+      "question": "What is the name of the longest track?",
+      "db": "original",
+      "rows": [
+        [
+          "Occupation / Precipice"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 15,
+      "question": "How many different artists have at least one Jazz track?",
+      "db": "original",
+      "rows": [
+        [
+          10
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 16,
+      "question": "What is the total revenue for each genre, computed from invoice lines as unit price times quantity? Show genre name and revenue.",
+      "db": "original",
+      "rows": [
+        [
+          "Rock",
+          826.65
+        ],
+        [
+          "Jazz",
+          79.2
+        ],
+        [
+          "Metal",
+          261.36
+        ],
+        [
+          "Alternative & Punk",
+          241.56
+        ],
+        [
+          "Rock And Roll",
+          5.9399999999999995
+        ],
+        [
+          "Blues",
+          60.39
+        ],
+        [
+          "Latin",
+          382.14
+        ],
+        [
+          "Reggae",
+          29.7
+        ],
+        [
+          "Pop",
+          27.72
+        ],
+        [
+          "Soundtrack",
+          19.8
+        ],
+        [
+          "Bossa Nova",
+          14.85
+        ],
+        [
+          "Easy Listening",
+          9.9
+        ],
+        [
+          "Heavy Metal",
+          11.879999999999999
+        ],
+        [
+          "R&B/Soul",
+          40.589999999999996
+        ],
+        [
+          "Electronica/Dance",
+          11.879999999999999
+        ],
+        [
+          "World",
+          12.87
+        ],
+        [
+          "Hip Hop/Rap",
+          16.83
+        ],
+        [
+          "Science Fiction",
+          11.94
+        ],
+        [
+          "TV Shows",
+          93.53
+        ],
+        [
+          "Sci Fi & Fantasy",
+          39.8
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 17,
+      "question": "Which customer has spent the most in total? Show first and last name.",
+      "db": "original",
+      "rows": [
+        [
+          "Helena",
+          "Holý"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 18,
+      "question": "List the titles of albums that have more than 20 tracks.",
+      "db": "original",
+      "rows": [
+        [
+          "Minha Historia"
+        ],
+        [
+          "Afrociberdelia"
+        ],
+        [
+          "International Superhits"
+        ],
+        [
+          "Up An' Atom"
+        ],
+        [
+          "Unplugged"
+        ],
+        [
+          "My Way: The Best Of Frank Sinatra [Disc 1]"
+        ],
+        [
+          "Greatest Hits"
+        ],
+        [
+          "Acústico MTV"
+        ],
+        [
+          "Acústico"
+        ],
+        [
+          "Heroes, Season 1"
+        ],
+        [
+          "Lost, Season 3"
+        ],
+        [
+          "Lost, Season 1"
+        ],
+        [
+          "Lost, Season 2"
+        ],
+        [
+          "The Office, Season 2"
+        ],
+        [
+          "The Office, Season 3"
+        ],
+        [
+          "Battlestar Galactica (Classic), Season 1"
+        ],
+        [
+          "Instant Karma: The Amnesty International Campaign to Save Darfur"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 19,
+      "question": "How many tracks have no composer listed?",
+      "db": "original",
+      "rows": [
+        [
+          978
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 20,
+      "question": "What percentage of tracks are priced at 0.99?",
+      "db": "original",
+      "rows": [
+        [
+          93.91949757350842
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 1,
+      "question": "How many artists are there?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          275
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 2,
+      "question": "How many tracks are in the Rock genre?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          1297
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 3,
+      "question": "List the titles of all albums by AC/DC.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "For Those About To Rock We Salute You"
+        ],
+        [
+          "Let There Be Rock"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 4,
+      "question": "How many customers are from Brazil?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          5
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 5,
+      "question": "What is the total amount of all invoices combined?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          4657.1900000000005
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 6,
+      "question": "What is the total invoice amount for each billing country?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Argentina",
+          73.26
+        ],
+        [
+          "Australia",
+          74.25
+        ],
+        [
+          "Austria",
+          87.23
+        ],
+        [
+          "Belgium",
+          74.25
+        ],
+        [
+          "Brazil",
+          378.21
+        ],
+        [
+          "Canada",
+          613.86
+        ],
+        [
+          "Chile",
+          95.22
+        ],
+        [
+          "Czech Republic",
+          181.47
+        ],
+        [
+          "Denmark",
+          73.26
+        ],
+        [
+          "Finland",
+          81.26
+        ],
+        [
+          "France",
+          387.21
+        ],
+        [
+          "Germany",
+          315.93
+        ],
+        [
+          "Hungary",
+          92.22
+        ],
+        [
+          "India",
+          152.52
+        ],
+        [
+          "Ireland",
+          92.24
+        ],
+        [
+          "Italy",
+          74.25
+        ],
+        [
+          "Netherlands",
+          79.26
+        ],
+        [
+          "Norway",
+          76.26
+        ],
+        [
+          "Poland",
+          77.22
+        ],
+        [
+          "Portugal",
+          156.46
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 7,
+      "question": "Which billing country has the highest total invoice amount?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "USA"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 8,
+      "question": "How many tracks are there for each media type? Show the media type name and the count.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "MPEG audio file",
+          3034
+        ],
+        [
+          "Protected AAC audio file",
+          237
+        ],
+        [
+          "Protected MPEG-4 video file",
+          214
+        ],
+        [
+          "Purchased AAC audio file",
+          7
+        ],
+        [
+          "AAC audio file",
+          11
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 9,
+      "question": "What is the average track length in seconds?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          393.59921210391093
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 10,
+      "question": "Which employees report directly to Nancy Edwards? Show first and last name.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Jane",
+          "Peacock"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 11,
+      "question": "How many invoices were issued in each year?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "2009",
+          83
+        ],
+        [
+          "2010",
+          83
+        ],
+        [
+          "2011",
+          83
+        ],
+        [
+          "2012",
+          83
+        ],
+        [
+          "2013",
+          80
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 12,
+      "question": "List the id and name of every playlist that contains no tracks.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          2,
+          "Movies"
+        ],
+        [
+          4,
+          "Audiobooks"
+        ],
+        [
+          6,
+          "Audiobooks"
+        ],
+        [
+          7,
+          "Movies"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 13,
+      "question": "For each support representative, how many customers do they support? Show first name, last name and the count.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Jane",
+          "Peacock",
+          21
+        ],
+        [
+          "Margaret",
+          "Park",
+          20
+        ],
+        [
+          "Steve",
+          "Johnson",
+          18
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 14,
+      "question": "What is the name of the longest track?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Occupation / Precipice"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 15,
+      "question": "How many different artists have at least one Jazz track?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          10
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 16,
+      "question": "What is the total revenue for each genre, computed from invoice lines as unit price times quantity? Show genre name and revenue.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Rock",
+          1664.1899999999998
+        ],
+        [
+          "Jazz",
+          154.44
+        ],
+        [
+          "Metal",
+          526.68
+        ],
+        [
+          "Alternative & Punk",
+          481.14
+        ],
+        [
+          "Rock And Roll",
+          12.87
+        ],
+        [
+          "Blues",
+          115.83
+        ],
+        [
+          "Latin",
+          764.28
+        ],
+        [
+          "Reggae",
+          58.41
+        ],
+        [
+          "Pop",
+          56.43
+        ],
+        [
+          "Soundtrack",
+          38.61
+        ],
+        [
+          "Bossa Nova",
+          30.689999999999998
+        ],
+        [
+          "Easy Listening",
+          19.8
+        ],
+        [
+          "Heavy Metal",
+          19.8
+        ],
+        [
+          "R&B/Soul",
+          81.17999999999999
+        ],
+        [
+          "Electronica/Dance",
+          23.759999999999998
+        ],
+        [
+          "World",
+          26.729999999999997
+        ],
+        [
+          "Hip Hop/Rap",
+          32.67
+        ],
+        [
+          "Science Fiction",
+          21.89
+        ],
+        [
+          "TV Shows",
+          197.01
+        ],
+        [
+          "Sci Fi & Fantasy",
+          79.6
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 17,
+      "question": "Which customer has spent the most in total? Show first and last name.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Helena",
+          "Holý"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 18,
+      "question": "List the titles of albums that have more than 20 tracks.",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          "Minha Historia"
+        ],
+        [
+          "Afrociberdelia"
+        ],
+        [
+          "International Superhits"
+        ],
+        [
+          "Up An' Atom"
+        ],
+        [
+          "Unplugged"
+        ],
+        [
+          "My Way: The Best Of Frank Sinatra [Disc 1]"
+        ],
+        [
+          "Greatest Hits"
+        ],
+        [
+          "Acústico MTV"
+        ],
+        [
+          "Acústico"
+        ],
+        [
+          "Heroes, Season 1"
+        ],
+        [
+          "Lost, Season 3"
+        ],
+        [
+          "Lost, Season 1"
+        ],
+        [
+          "Lost, Season 2"
+        ],
+        [
+          "The Office, Season 2"
+        ],
+        [
+          "The Office, Season 3"
+        ],
+        [
+          "Battlestar Galactica (Classic), Season 1"
+        ],
+        [
+          "Instant Karma: The Amnesty International Campaign to Save Darfur"
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 19,
+      "question": "How many tracks have no composer listed?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          978
+        ]
+      ],
+      "error": null,
+      "tie": []
+    },
+    {
+      "id": 20,
+      "question": "What percentage of tracks are priced at 0.99?",
+      "db": "quantity-varied",
+      "rows": [
+        [
+          93.91949757350842
+        ]
+      ],
+      "error": null,
+      "tie": []
+    }
+  ]
+}

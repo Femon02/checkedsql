@@ -1,0 +1,172 @@
+{
+  "caught": 16,
+  "total": 18,
+  "missed_ids": [
+    7,
+    17
+  ],
+  "results": [
+    {
+      "id": 4,
+      "mistake": "misspelled literal ('Brasil')",
+      "sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brasil'",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 8,
+      "mistake": "inner join with a filter drops media types",
+      "sql": "SELECT MediaType.Name, COUNT(*) FROM Track JOIN MediaType USING (MediaTypeId) GROUP BY 1 HAVING COUNT(*) > 100",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 3 vs gold 5"
+    },
+    {
+      "id": 9,
+      "mistake": "milliseconds, not seconds",
+      "sql": "SELECT AVG(Milliseconds) FROM Track",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 15,
+      "mistake": "counts tracks, not distinct artists",
+      "sql": "SELECT COUNT(*) FROM Track JOIN Genre USING (GenreId) WHERE Genre.Name = 'Jazz'",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 16,
+      "mistake": "forgets Quantity (sums UnitPrice only)",
+      "sql": "SELECT g.Name, SUM(il.UnitPrice) FROM InvoiceLine il JOIN Track t USING (TrackId) JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.Name",
+      "caught": true,
+      "caught_by": "variant",
+      "verdict": "WRONG_RESULT",
+      "reason": "matches the original data only; on quantity-varied: same shape, different values"
+    },
+    {
+      "id": 17,
+      "mistake": "ranks by number of invoices, not money spent",
+      "sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i USING (CustomerId) GROUP BY c.CustomerId ORDER BY COUNT(*) DESC LIMIT 1",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 19,
+      "mistake": "misses NULL composers",
+      "sql": "SELECT COUNT(*) FROM Track WHERE Composer = ''",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 20,
+      "mistake": "a count, not a percentage",
+      "sql": "SELECT COUNT(*) FROM Track WHERE UnitPrice = 0.99",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 2,
+      "mistake": "LIKE '%Rock%' also counts the Rock And Roll genre",
+      "sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name LIKE '%Rock%'",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 3,
+      "mistake": "prefix match picks up other artists (Accept, Academy of St. Martin ...)",
+      "sql": "SELECT al.Title FROM Album al JOIN Artist ar ON al.ArtistId = ar.ArtistId WHERE ar.Name LIKE 'AC%'",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 8 vs gold 2"
+    },
+    {
+      "id": 5,
+      "mistake": "sums invoice-line unit prices, forgetting Quantity",
+      "sql": "SELECT SUM(UnitPrice) FROM InvoiceLine",
+      "caught": true,
+      "caught_by": "variant",
+      "verdict": "WRONG_RESULT",
+      "reason": "matches the original data only; on quantity-varied: same shape, different values"
+    },
+    {
+      "id": 6,
+      "mistake": "groups by billing city, not country",
+      "sql": "SELECT BillingCity, SUM(Total) FROM Invoice GROUP BY BillingCity",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 53 vs gold 24"
+    },
+    {
+      "id": 7,
+      "mistake": "ranks countries by number of invoices, not money",
+      "sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT 1",
+      "caught": false,
+      "caught_by": null,
+      "verdict": "MATCH",
+      "reason": null
+    },
+    {
+      "id": 11,
+      "mistake": "groups by month, not year",
+      "sql": "SELECT strftime('%m', InvoiceDate), COUNT(*) FROM Invoice GROUP BY 1",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 12 vs gold 5"
+    },
+    {
+      "id": 13,
+      "mistake": "LEFT JOIN counts employees with no customers as 1",
+      "sql": "SELECT e.FirstName, e.LastName, COUNT(*) FROM Employee e LEFT JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 8 vs gold 3"
+    },
+    {
+      "id": 14,
+      "mistake": "shortest track, not longest",
+      "sql": "SELECT Name FROM Track ORDER BY Milliseconds ASC LIMIT 1",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "same shape, different values"
+    },
+    {
+      "id": 17,
+      "mistake": "ranks customers by number of tracks bought, ignoring Quantity",
+      "sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId JOIN InvoiceLine il ON il.InvoiceId = i.InvoiceId GROUP BY c.CustomerId ORDER BY SUM(il.UnitPrice) DESC LIMIT 1",
+      "caught": false,
+      "caught_by": null,
+      "verdict": "MATCH",
+      "reason": null
+    },
+    {
+      "id": 18,
+      "mistake": "20 or more tracks, not more than 20",
+      "sql": "SELECT al.Title FROM Album al JOIN Track t ON t.AlbumId = al.AlbumId GROUP BY al.AlbumId HAVING COUNT(*) >= 20",
+      "caught": true,
+      "caught_by": "original",
+      "verdict": "WRONG_RESULT",
+      "reason": "row count 22 vs gold 17"
+    }
+  ]
+}
