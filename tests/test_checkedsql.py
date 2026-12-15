@@ -6,11 +6,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from checkedsql import compare, contract, db, evaluate, gold, labels, model, report
+from checkedsql import compare, contract, db, evaluate, gold, labels, model, report, sensitivity, suite
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "Chinook_Sqlite.sqlite"
 QUESTIONS = json.loads((ROOT / "data" / "questions.json").read_text())
+VARIANTS = suite.load(ROOT / "data" / "variants.json")
+WRONG = sensitivity.load(ROOT / "data" / "wrong_answers.json")
+RIGHT = sensitivity.load(ROOT / "data" / "right_answers.json")
 
 
 @pytest.fixture
@@ -89,6 +92,12 @@ def test_compare_reports_extra_column():
 def test_every_gold_query_runs(conn):
     results = list(gold.check(conn, QUESTIONS))
     assert len(results) == 20 and not [r for r in results if r["error"]]
+
+
+def test_gold_queries_run_without_ties_on_every_variant():
+    with suite.Suite(DB, VARIANTS) as st:
+        results = list(gold.check_suite(st, QUESTIONS))
+    assert len(results) == 40 and not [r for r in results if r["error"] or r["tie"]]
 
 
 def test_tie_detector_finds_the_busiest_year_tie(conn):
@@ -259,16 +268,52 @@ def test_replay_refuses_a_file_with_missing_replies():
         replay.ReplayBackend({"1": "SELECT 1"}, [_q(1), _q(2)])
 
 
-# --- does the checker catch wrong answers? --------------------------------------------
+# --- does the checker catch wrong answers, and accept right ones? --------------------
 
-def test_wrong_answers_are_caught_except_the_known_quantity_blind_spot(conn):
-    """Found 2026-11-06: every InvoiceLine.Quantity in Chinook is 1, so question 16 cannot
-    tell UnitPrice * Quantity from UnitPrice. Fails if that changes, or if a new blind spot appears."""
-    from checkedsql import sensitivity
-    wrong = sensitivity.load(ROOT / "data" / "wrong_answers.json")
-    missed = [r["id"] for r in sensitivity.check(conn, QUESTIONS, wrong) if not r["caught"]]
-    assert missed == [16]
+def _missed(variants):
+    with suite.Suite(DB, variants) as st:
+        return sorted(r["id"] for r in sensitivity.check(st, QUESTIONS, WRONG) if not r["caught"])
+
+
+def test_original_data_alone_misses_four_wrong_answers(conn):
+    """Found 2026-11-06 (question 16) and 2026-12-15 (5, 7, 17): on the published data alone these
+    wrong answers score as correct. 16 and 5 because every InvoiceLine.Quantity is 1."""
+    assert _missed([]) == [5, 7, 16, 17]
     assert db.run(conn, "SELECT DISTINCT Quantity FROM InvoiceLine")[0] == [(1,)]
+
+
+def test_quantity_variant_closes_the_quantity_blind_spot_but_not_the_ranking_ones():
+    """The variant catches 5 and 16. Questions 7 and 17 remain: a wrong ranking key (count instead of
+    money; price without quantity) happens to pick the same winner. Fails if that changes."""
+    assert _missed(VARIANTS) == [7, 17]
+
+
+def test_harness_fails_on_the_target_bug_and_passes_when_fixed():
+    """Question 16's wrong answer: MATCH without the variant (the bug hides), WRONG_RESULT with it."""
+    wrong16 = next(w for w in WRONG if w["id"] == 16)["sql"]
+    with suite.Suite(DB) as st:
+        assert st.judge(wrong16, _q(16)["gold_sql"])[0] == "MATCH"
+    with suite.Suite(DB, VARIANTS) as st:
+        verdict, detail, _ = st.judge(wrong16, _q(16)["gold_sql"])
+        assert verdict == "WRONG_RESULT" and "original data only" in detail
+        assert st.judge(_q(16)["gold_sql"], _q(16)["gold_sql"])[0] == "MATCH"
+
+
+@pytest.mark.parametrize("variants", [[], VARIANTS], ids=["original", "with-variants"])
+def test_every_right_alternative_is_accepted(variants):
+    """No false alarms: correct queries written differently from the gold one still MATCH,
+    on the original and on the variant (it recomputes Invoice.Total, so the data stays consistent)."""
+    with suite.Suite(DB, variants) as st:
+        rejected = [(r["id"], r["reason"]) for r in sensitivity.check_right(st, QUESTIONS, RIGHT) if not r["accepted"]]
+    assert rejected == [] and len(RIGHT) == 11
+
+
+def test_variant_databases_are_temporary_and_read_only():
+    with suite.Suite(DB, VARIANTS) as st:
+        conn = st.dbs[1]["conn"]
+        assert db.run(conn, "SELECT COUNT(DISTINCT Quantity) FROM InvoiceLine")[0] == [(3,)]
+        assert db.run(conn, "DELETE FROM InvoiceLine")[1]
+    assert db.run(db.connect(DB), "SELECT DISTINCT Quantity FROM InvoiceLine")[0] == [(1,)]
 
 
 # --- every run leaves an audit file and a RUN_LOG.md entry -----------------------------
@@ -278,11 +323,12 @@ def test_every_command_appends_a_run_log_entry_and_writes_an_audit(tmp_path):
     log, out = tmp_path / "RUN_LOG.md", tmp_path / "output"
     common = ["--log", str(log), "--out-root", str(out)]
     assert cli.main(common + ["check-gold"]) == 0
-    assert cli.main(common + ["check-wrong"]) in (0, 1)
+    assert cli.main(common + ["check-wrong"]) == 1        # two known blind spots remain
+    assert cli.main(common + ["check-right"]) == 0
     assert cli.main(common + ["run", "--replies", str(ROOT / "replays" / "claude-code-subagents.json")]) == 0
     text = log.read_text()
-    assert text.startswith("# Run log") and text.count("\n## ") == 3
+    assert text.startswith("# Run log") and text.count("\n## ") == 4
     assert "· check-gold" in text and "· check-wrong" in text and "· run" in text
-    assert "- Commit: " in text and "sha256" in text and "Gold SQL errors: 0/20" in text
-    assert len(list((out / "checks").glob("*.json"))) == 2
+    assert "- Commit: " in text and "sha256" in text and "Gold SQL errors: 0/40" in text
+    assert len(list((out / "checks").glob("*.json"))) == 3
     assert len(list((out / "runs").glob("run_*.json"))) == 1 and len(list((out / "runs").glob("run_*.md"))) == 1

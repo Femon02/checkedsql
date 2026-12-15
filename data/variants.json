@@ -1,0 +1,10 @@
+[
+  {
+    "name": "quantity-varied",
+    "why": "Every InvoiceLine.Quantity in Chinook is 1, so a query that forgets Quantity matches by accident (question 16, found 2026-11-06). This copy sets Quantity to 1, 2 or 3 and recomputes each Invoice.Total from its lines, so the data stays consistent: a correct query that gets money from invoice lines and one that gets it from invoice totals still agree.",
+    "sql": [
+      "UPDATE InvoiceLine SET Quantity = 1 + (InvoiceLineId % 3)",
+      "UPDATE Invoice SET Total = (SELECT ROUND(SUM(l.UnitPrice * l.Quantity), 2) FROM InvoiceLine l WHERE l.InvoiceId = Invoice.InvoiceId)"
+    ]
+  }
+]

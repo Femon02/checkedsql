@@ -1,7 +1,9 @@
 """Command line: python -m checkedsql <command>.
 
-  check-gold              run every gold query, flag errors and tied "top one" answers (no model call)
+  check-gold              run every gold query on every database, flag errors and tied "top one" answers
   check-wrong             score deliberately wrong answers; any that still match are blind spots
+  check-right             score correct queries written differently; any that fail are false alarms
+  (checks and runs use the original database plus data/variants.json; --no-variants for the original only)
   run [--limit N]         ask Claude every question through `claude -p` (your Claude login, no API key),
                           write output/runs/run_<time>.json and its report
   run --replies FILE      score replies collected earlier instead of calling a model (offline)
@@ -16,12 +18,14 @@ import json
 import sys
 from pathlib import Path
 
-from . import db, evaluate, gold, labels, model, replay, report, runlog, sensitivity
+from . import evaluate, gold, labels, model, replay, report, runlog, sensitivity, suite
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = ROOT / "data" / "Chinook_Sqlite.sqlite"
 DEFAULT_QUESTIONS = ROOT / "data" / "questions.json"
 DEFAULT_WRONG = ROOT / "data" / "wrong_answers.json"
+DEFAULT_RIGHT = ROOT / "data" / "right_answers.json"
+DEFAULT_VARIANTS = ROOT / "data" / "variants.json"
 DEFAULT_LOG = ROOT / "RUN_LOG.md"
 DEFAULT_OUT = ROOT / "output"
 
@@ -42,6 +46,18 @@ def _audit(a, name, data, when):
     return path
 
 
+def _variants(a):
+    return [] if a.no_variants else suite.load(a.variants)
+
+
+def _inputs(a, *extra):
+    return [a.db, a.questions, *([] if a.no_variants else [a.variants]), *extra]
+
+
+def _dbs_note(st):
+    return f" [databases: {', '.join(d['name'] for d in st.dbs)}]"
+
+
 def _log(a, name, result, outputs, inputs, when):
     if a.log != "-":
         runlog.append(a.log, ROOT, name, a.argv, result, outputs, inputs, when)
@@ -49,59 +65,81 @@ def _log(a, name, result, outputs, inputs, when):
 
 def cmd_check_gold(a):
     when = runlog.stamp()
-    conn = db.connect(a.db)
     qs = _questions(a.questions)
-    results = list(gold.check(conn, qs))
+    with suite.Suite(a.db, _variants(a)) as st:
+        results = list(gold.check_suite(st, qs))
+        note = _dbs_note(st)
     errors = ties = 0
     for r in results:
         status = f"ERROR {r['error']}" if r["error"] else f"{len(r['rows'])} row(s): {r['rows'][:5]}"
-        print(f"[{r['id']:>2}] {r['question']}\n     -> {status}")
+        print(f"[{r['id']:>2}] {r['db']:<16} {r['question']}\n     -> {status}")
         if r["tie"]:
             ties += 1
             print(f"     !! TIE at first place: {r['tie']} — the gold answer is an arbitrary pick")
         errors += bool(r["error"])
-    line = f"Gold SQL errors: {errors}/{len(qs)} · tied top-one answers: {ties}"
+    line = f"Gold SQL errors: {errors}/{len(results)} · tied top-one answers: {ties}" + note
     print(f"\n{line}. A human still has to read each result and confirm it answers the question.")
     audit = _audit(a, "check-gold", {"errors": errors, "ties": ties, "questions": len(qs),
                                      "results": [{**r, "rows": (r["rows"] or [])[:20]} for r in results]}, when)
-    _log(a, "check-gold", line, [audit], [a.db, a.questions], when)
+    _log(a, "check-gold", line, [audit], _inputs(a), when)
     return 1 if errors or ties else 0
 
 
 def cmd_check_wrong(a):
     when = runlog.stamp()
-    conn = db.connect(a.db)
-    results = list(sensitivity.check(conn, _questions(a.questions), sensitivity.load(a.wrong)))
+    with suite.Suite(a.db, _variants(a)) as st:
+        results = list(sensitivity.check(st, _questions(a.questions), sensitivity.load(a.wrong)))
+        note = _dbs_note(st)
     for r in results:
-        mark = "caught " if r["caught"] else "MISSED "
+        mark = {"original": "caught ", "variant": "caught*"}.get(r["caught_by"], "MISSED ")
         print(f"[{r['id']:>2}] {mark} {r['mistake']}" + ("" if r["caught"] else
               "  <- a wrong answer scores as correct: blind spot in the test data"))
     missed = [r for r in results if not r["caught"]]
-    line = f"Wrong answers caught: {len(results) - len(missed)}/{len(results)} · blind spots: {len(missed)}"
-    print(f"\n{line}")
+    by_variant = sum(r["caught_by"] == "variant" for r in results)
+    line = (f"Wrong answers caught: {len(results) - len(missed)}/{len(results)} "
+            f"({by_variant} only by a variant) · blind spots: {len(missed)}" + note)
+    print(f"\n{line}" + ("\ncaught* = caught only on a variant database, not on the original" if by_variant else ""))
     audit = _audit(a, "check-wrong", {"caught": len(results) - len(missed), "total": len(results),
                                       "missed_ids": [r["id"] for r in missed], "results": results}, when)
     _log(a, "check-wrong", line + (f" (questions {', '.join(str(r['id']) for r in missed)})" if missed else ""),
-         [audit], [a.db, a.questions, a.wrong], when)
+         [audit], _inputs(a, a.wrong), when)
     return 1 if missed else 0
+
+
+def cmd_check_right(a):
+    when = runlog.stamp()
+    with suite.Suite(a.db, _variants(a)) as st:
+        results = list(sensitivity.check_right(st, _questions(a.questions), sensitivity.load(a.right)))
+        note = _dbs_note(st)
+    for r in results:
+        print(f"[{r['id']:>2}] {'accepted' if r['accepted'] else 'REJECTED'} {r['why']}"
+              + ("" if r["accepted"] else f"  <- a right answer scored wrong: {r['reason']}"))
+    bad = [r for r in results if not r["accepted"]]
+    line = f"Right answers accepted: {len(results) - len(bad)}/{len(results)} · false alarms: {len(bad)}" + note
+    print(f"\n{line}")
+    audit = _audit(a, "check-right", {"accepted": len(results) - len(bad), "total": len(results),
+                                      "rejected_ids": [r["id"] for r in bad], "results": results}, when)
+    _log(a, "check-right", line, [audit], _inputs(a, a.right), when)
+    return 1 if bad else 0
 
 
 def cmd_run(a):
     qs = _questions(a.questions, a.limit, a.ids)
     out_dir = Path(a.out_root) / "runs"
-    inputs = [a.db, a.questions]
+    inputs = _inputs(a)
     if a.replies:
         r = replay.load(a.replies)
         source = {"kind": "replay", "file": Path(a.replies).name, "how": r["how"]}
         path, s = evaluate.run(a.db, qs, replay.ReplayBackend(r["replies"], qs, model=r["model"]),
-                               out_dir=out_dir, source=source)
+                               out_dir=out_dir, source=source, variants=_variants(a))
         inputs.append(a.replies)
         line = f"{s['verdicts']['MATCH']}/{s['questions']} matched (replay of `{source['file']}`: no tokens measured)"
     else:
         backend = model.ClaudeCLI(model=a.model, effort=a.effort, binary=a.claude)
         source = {"kind": "claude-cli", "cli_version": backend.version(),
                   "argv": model.command("<system prompt>", a.model, a.effort, a.claude)}
-        path, s = evaluate.run(a.db, qs, backend, out_dir=out_dir, source=source, effort=a.effort)
+        path, s = evaluate.run(a.db, qs, backend, out_dir=out_dir, source=source, effort=a.effort,
+                               variants=_variants(a))
         line = (f"{s['verdicts']['MATCH']}/{s['questions']} matched · no reply {s['verdicts']['MODEL_ERROR']} · "
                 f"not run {s['verdicts']['NOT_RUN']} · served by another model {s['fallbacks']} · "
                 f"tokens in {s['tokens']['input_tokens']} out {s['tokens']['output_tokens']} (as reported by the CLI)"
@@ -137,11 +175,16 @@ def main(argv=None):
     p.add_argument("--questions", default=str(DEFAULT_QUESTIONS))
     p.add_argument("--log", default=str(DEFAULT_LOG), help="run log to append to ('-' for none)")
     p.add_argument("--out-root", default=str(DEFAULT_OUT), help="where audit files go (default output/)")
+    p.add_argument("--variants", default=str(DEFAULT_VARIANTS), help="variant databases (see suite.py)")
+    p.add_argument("--no-variants", action="store_true", help="judge on the original database only")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check-gold").set_defaults(fn=cmd_check_gold)
     w = sub.add_parser("check-wrong")
     w.add_argument("--wrong", default=str(DEFAULT_WRONG))
     w.set_defaults(fn=cmd_check_wrong)
+    rt = sub.add_parser("check-right")
+    rt.add_argument("--right", default=str(DEFAULT_RIGHT))
+    rt.set_defaults(fn=cmd_check_right)
     r = sub.add_parser("run")
     r.add_argument("--limit", type=int)
     r.add_argument("--ids", type=int, nargs="+", help="only these question ids")

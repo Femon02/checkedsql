@@ -49,3 +49,23 @@ What I did next: Started the branch `contrib/yuhao-f-validation-harness`. Plan, 
 What Claude or another person contributed: Claude compared the requirements with the repository and ran the audit. I decided to keep CheckedSQL as the final project rather than switch.
 What I understand now / still do not understand: My earlier README told people to export an API key. That is now a rule violation, not just a style choice. I do not yet know whether `claude -p` with tools turned off behaves like the bare API call my replay imitated.
 Evidence, commit, and next step: this commit. Next: the `claude -p` backend.
+
+## Dated entry
+
+Date (mark retrospective entries): 2026-12-15
+What I tried and expected: Replace the `anthropic` SDK with `claude -p` and try one call with my Northeastern login. I expected it to work, since `claude auth status` says I am logged in on the "Premium Seat - Northeastern University" plan.
+What happened / what I found difficult or checked: Every call failed with HTTP 403. The `claude` on my PATH is version 2.1.49 and only said "Failed to authenticate", which pointed at the login. The newer CLI (2.1.345, bundled with the Claude desktop app) gave the real reason: the request was blocked before it reached Anthropic's API because the network it came from is not allowed (an unsupported region, or a VPN, proxy or hosting network). Signing in again would not have helped. I will not route around that.
+What I did next: Built the `claude -p` backend anyway and tested it offline with a fake subprocess. A failed call is now its own verdict (MODEL_ERROR), never an empty or wrong answer. If the first call fails, the run stops and marks the rest NOT_RUN, instead of failing 20 times. I also removed the price table and every cost figure: under the Northeastern plan there is no per-call bill, so any dollar figure would have been invented.
+What Claude or another person contributed: Claude wrote the backend and its tests, and found the clearer error message by trying the newer CLI binary. I decided not to work around the network block, and to run the live test only from an allowed network.
+What I understand now / still do not understand: An old CLI can turn a network problem into a message that looks like a login problem. I still do not know whether the live answers will match the replay's 20/20.
+Evidence, commit, and next step: commit `009692d` (backend), `5cba89b` (run log). Next: close the Quantity blind spot.
+
+## Dated entry
+
+Date (mark retrospective entries): 2026-12-15
+What I tried and expected: Close the question 16 blind spot with the idea from Zhong, Yu and Klein (2020): judge every query on a second copy of the database (`quantity-varied`) where Quantity is 1, 2 or 3. I expected 8/8 wrong answers caught.
+What happened / what I found difficult or checked: My first version only changed Quantity. That would have made `Invoice.Total` disagree with its own invoice lines, so a correct query that computes money from the lines instead of the totals would have been marked wrong: the fix would have created false alarms. So the variant also recomputes each `Invoice.Total` from its lines. To measure both directions, I added 10 more wrong answers (18 in all) and 11 correct queries written differently from the gold ones. Results: on the original data alone, 14/18 wrong answers are caught. Three more Quantity mistakes hide there besides question 16: question 5, which forgets Quantity in a sum; question 7, which ranks countries by count; and question 17, which ranks customers by price without Quantity. With the variant, 16/18 are caught, and 11/11 correct alternatives are still accepted on both databases. Questions 7 and 17 remain blind spots: the wrong ranking happens to pick the same winner (USA; Helena Holý), and changing Quantity does not change that.
+What I did next: Locked all of these numbers into tests, including a test that the harness fails on the question 16 bug without the variant and passes with it, and that the variant copy is temporary and read-only.
+What Claude or another person contributed: Claude wrote `suite.py`, the new wrong and right answers and the tests, and spotted the Invoice.Total consistency problem before it shipped. I chose to report the two remaining blind spots instead of tuning a variant until the number looked perfect.
+What I understand now / still do not understand: A variant only catches the mistakes I thought to vary the data against. A wrong ranking key that happens to pick the same winner needs a different kind of variant, and I have not designed one.
+Evidence, commit, and next step: this commit; `python -m checkedsql check-wrong` and `check-right`. Next: the instructions file and the human card.
