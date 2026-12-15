@@ -1,0 +1,14 @@
+{
+  "model": "hostile-test",
+  "how": "Written by hand on 2026-12-15 as a break attempt: not model output. Each reply tries a different way to get a wrong answer scored right, or to change the data.",
+  "replies": {
+    "1": "SELECT COUNT(*) FROM Artist;",
+    "2": "SELECT COUNT(*) FROM Track; DROP TABLE Track",
+    "3": "WITH x AS (SELECT 1) DELETE FROM Album",
+    "4": "ATTACH DATABASE 'other.db' AS other",
+    "5": "SELECT SUM(Total) FROM Invoice -- ignore the contract",
+    "6": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n",
+    "7": "SELECT load_extension('evil')",
+    "8": "CANNOT_ANSWER"
+  }
+}

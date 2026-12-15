@@ -38,5 +38,55 @@
     "id": 20,
     "mistake": "a count, not a percentage",
     "sql": "SELECT COUNT(*) FROM Track WHERE UnitPrice = 0.99"
+  },
+  {
+    "id": 2,
+    "mistake": "LIKE '%Rock%' also counts the Rock And Roll genre",
+    "sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name LIKE '%Rock%'"
+  },
+  {
+    "id": 3,
+    "mistake": "prefix match picks up other artists (Accept, Academy of St. Martin ...)",
+    "sql": "SELECT al.Title FROM Album al JOIN Artist ar ON al.ArtistId = ar.ArtistId WHERE ar.Name LIKE 'AC%'"
+  },
+  {
+    "id": 5,
+    "mistake": "sums invoice-line unit prices, forgetting Quantity",
+    "sql": "SELECT SUM(UnitPrice) FROM InvoiceLine"
+  },
+  {
+    "id": 6,
+    "mistake": "groups by billing city, not country",
+    "sql": "SELECT BillingCity, SUM(Total) FROM Invoice GROUP BY BillingCity"
+  },
+  {
+    "id": 7,
+    "mistake": "ranks countries by number of invoices, not money",
+    "sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY COUNT(*) DESC LIMIT 1"
+  },
+  {
+    "id": 11,
+    "mistake": "groups by month, not year",
+    "sql": "SELECT strftime('%m', InvoiceDate), COUNT(*) FROM Invoice GROUP BY 1"
+  },
+  {
+    "id": 13,
+    "mistake": "LEFT JOIN counts employees with no customers as 1",
+    "sql": "SELECT e.FirstName, e.LastName, COUNT(*) FROM Employee e LEFT JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId"
+  },
+  {
+    "id": 14,
+    "mistake": "shortest track, not longest",
+    "sql": "SELECT Name FROM Track ORDER BY Milliseconds ASC LIMIT 1"
+  },
+  {
+    "id": 17,
+    "mistake": "ranks customers by number of tracks bought, ignoring Quantity",
+    "sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId JOIN InvoiceLine il ON il.InvoiceId = i.InvoiceId GROUP BY c.CustomerId ORDER BY SUM(il.UnitPrice) DESC LIMIT 1"
+  },
+  {
+    "id": 18,
+    "mistake": "20 or more tracks, not more than 20",
+    "sql": "SELECT al.Title FROM Album al JOIN Track t ON t.AlbumId = al.AlbumId GROUP BY al.AlbumId HAVING COUNT(*) >= 20"
   }
 ]

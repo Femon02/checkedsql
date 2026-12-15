@@ -30,9 +30,16 @@ def tie_at_top(conn, gold_sql):
     return rows if rows[0][-1] == rows[1][-1] else []
 
 
-def check(conn, questions):
-    """Yields one dict per question: id, question, rows (or None), error, tie."""
+def check(conn, questions, name="original"):
+    """Yields one dict per question: id, question, db, rows (or None), error, tie."""
     for q in questions:
         rows, err = db.run(conn, q["gold_sql"])
         tie = [] if err else tie_at_top(conn, q["gold_sql"])
-        yield {"id": q["id"], "question": q["question"], "rows": rows, "error": err, "tie": tie}
+        yield {"id": q["id"], "question": q["question"], "db": name, "rows": rows, "error": err, "tie": tie}
+
+
+def check_suite(suite, questions):
+    """check() on the original database and on every variant: a variant must not break a gold query
+    or create a tie that the original does not have."""
+    for d in suite.dbs:
+        yield from check(d["conn"], questions, d["name"])

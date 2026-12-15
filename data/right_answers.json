@@ -1,0 +1,57 @@
+[
+  {
+    "id": 1,
+    "why": "counts the key column instead of rows",
+    "sql": "SELECT COUNT(ArtistId) FROM Artist"
+  },
+  {
+    "id": 4,
+    "why": "IN instead of =",
+    "sql": "SELECT COUNT(*) FROM Customer WHERE Country IN ('Brazil')"
+  },
+  {
+    "id": 5,
+    "why": "money from invoice lines instead of invoice totals",
+    "sql": "SELECT SUM(UnitPrice * Quantity) FROM InvoiceLine"
+  },
+  {
+    "id": 7,
+    "why": "money from invoice lines instead of invoice totals",
+    "sql": "SELECT i.BillingCountry FROM Invoice i JOIN InvoiceLine l ON l.InvoiceId = i.InvoiceId GROUP BY i.BillingCountry ORDER BY SUM(l.UnitPrice * l.Quantity) DESC LIMIT 1"
+  },
+  {
+    "id": 9,
+    "why": "divides before averaging",
+    "sql": "SELECT AVG(Milliseconds / 1000.0) FROM Track"
+  },
+  {
+    "id": 12,
+    "why": "LEFT JOIN instead of NOT IN",
+    "sql": "SELECT p.PlaylistId, p.Name FROM Playlist p LEFT JOIN PlaylistTrack pt ON pt.PlaylistId = p.PlaylistId WHERE pt.PlaylistId IS NULL"
+  },
+  {
+    "id": 15,
+    "why": "distinct artists through a subquery",
+    "sql": "SELECT COUNT(*) FROM (SELECT DISTINCT al.ArtistId FROM Album al JOIN Track t ON t.AlbumId = al.AlbumId WHERE t.GenreId = (SELECT GenreId FROM Genre WHERE Name = 'Jazz'))"
+  },
+  {
+    "id": 16,
+    "why": "groups by genre name instead of id (names are unique)",
+    "sql": "SELECT g.Name, SUM(il.UnitPrice * il.Quantity) FROM Genre g JOIN Track t ON t.GenreId = g.GenreId JOIN InvoiceLine il ON il.TrackId = t.TrackId GROUP BY g.Name"
+  },
+  {
+    "id": 17,
+    "why": "money from invoice lines instead of invoice totals",
+    "sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId JOIN InvoiceLine l ON l.InvoiceId = i.InvoiceId GROUP BY c.CustomerId ORDER BY SUM(l.UnitPrice * l.Quantity) DESC LIMIT 1"
+  },
+  {
+    "id": 19,
+    "why": "COUNT(*) minus COUNT(column) counts NULLs",
+    "sql": "SELECT COUNT(*) - COUNT(Composer) FROM Track"
+  },
+  {
+    "id": 20,
+    "why": "average of a 0/1 condition",
+    "sql": "SELECT AVG(UnitPrice = 0.99) * 100 FROM Track"
+  }
+]
