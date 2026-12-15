@@ -170,3 +170,11 @@ Appended automatically by `python -m checkedsql`, one entry per run. Do not edit
 - Python: 3.12.15
 - Result: Ethics gate: PASS · 11/11 checks pass
 - Audit: `output/checks/doctor_20261215-212529.json`
+
+## 2026-12-15T21:27:37+08:00 · doctor
+
+- Command: `python -m checkedsql doctor`
+- Commit: `22e2f59`
+- Python: 3.12.15
+- Result: Ethics gate: PASS · 11/11 checks pass
+- Audit: `output/checks/doctor_20261215-212737.json`
