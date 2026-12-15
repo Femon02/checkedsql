@@ -65,10 +65,25 @@ def _check(name, ok, detail, failures=()):
     return {"check": name, "ok": ok, "detail": detail, "failures": list(failures)[:20]}
 
 
+def key_readers(root):
+    """Lines in src/ that import an SDK or read the environment (check P5). Needs no Git."""
+    readers = []
+    for f in sorted((Path(root) / "src").rglob("*.py")):
+        for i, line in enumerate(f.read_text().splitlines(), 1):
+            if KEY_READING.search(line):
+                readers.append(f"{f.relative_to(root)}:{i}")
+    return readers
+
+
 def privacy(root):
     root = Path(root)
-    tracked = [l for l in _git(root, "ls-files").splitlines() if l]
-    untracked = [l for l in _git(root, "ls-files", "--others", "--exclude-standard").splitlines() if l]
+    try:
+        tracked = [l for l in _git(root, "ls-files").splitlines() if l]
+        untracked = [l for l in _git(root, "ls-files", "--others", "--exclude-standard").splitlines() if l]
+    except (OSError, RuntimeError) as e:
+        readers = key_readers(root)
+        return [_check("P1-P4 blocked: not a Git checkout, or git is not installed", False, str(e)[:200]),
+                _check("P5 no code reads an API key", not readers, "src/ scanned", readers)]
     out = []
 
     hits, scanned = [], 0
@@ -107,11 +122,7 @@ def privacy(root):
     out.append(_check("P4 no email address in tracked text files", not emails,
                       "personal data check; the .sqlite sample data is binary and fictional (data/NOTICE.md)", emails))
 
-    readers = []
-    for f in sorted((root / "src").rglob("*.py")):
-        for i, line in enumerate(f.read_text().splitlines(), 1):
-            if KEY_READING.search(line):
-                readers.append(f"{f.relative_to(root)}:{i}")
+    readers = key_readers(root)
     out.append(_check("P5 no code reads an API key", not readers, "src/ scanned for SDK imports and environment reads",
                       readers))
 

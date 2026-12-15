@@ -240,8 +240,7 @@ def test_source_code_never_reads_an_api_key():
     """The course rule: no code may read ANTHROPIC_API_KEY. The only mention allowed is the list
     of variables model.py removes from the child's environment."""
     from checkedsql import doctor
-    check = next(c for c in doctor.privacy(ROOT) if c["check"].startswith("P5"))
-    assert check["ok"], check["failures"]
+    assert doctor.key_readers(ROOT) == []
     assert "anthropic" not in (ROOT / "requirements.txt").read_text()
     assert "dependencies = []" in (ROOT / "pyproject.toml").read_text()
 
@@ -343,6 +342,10 @@ def _git_repo(path):
     return run
 
 
+needs_git = pytest.mark.skipif(__import__("shutil").which("git") is None, reason="git is not installed")
+
+
+@needs_git
 def test_privacy_gate_catches_a_planted_key_in_files_and_in_history(tmp_path):
     from checkedsql import doctor
     run = _git_repo(tmp_path)
@@ -359,6 +362,7 @@ def test_privacy_gate_catches_a_planted_key_in_files_and_in_history(tmp_path):
     assert checks["P1"]["ok"] and not checks["P2"]["ok"]   # deleting the file does not clean the history
 
 
+@needs_git
 def test_privacy_gate_catches_a_tracked_env_file_and_an_email(tmp_path):
     from checkedsql import doctor
     run = _git_repo(tmp_path)
@@ -368,6 +372,15 @@ def test_privacy_gate_catches_a_tracked_env_file_and_an_email(tmp_path):
     run("add", "-f", ".env", "people.md")
     checks = {c["check"][:2]: c for c in doctor.privacy(tmp_path)}
     assert not checks["P3"]["ok"] and not checks["P4"]["ok"]
+
+
+def test_privacy_gate_without_git_fails_closed_and_still_checks_the_code(tmp_path):
+    from checkedsql import doctor
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "x.py").write_text("import os\nkey = os.get" + "env('X')\n")
+    checks = doctor.privacy(tmp_path)
+    assert not checks[0]["ok"] and "blocked" in checks[0]["check"]
+    assert not checks[1]["ok"] and checks[1]["failures"] == ["src/x.py:2"]
 
 
 def test_honesty_gate_catches_claim_drift_and_a_replay_with_invented_tokens(tmp_path):
