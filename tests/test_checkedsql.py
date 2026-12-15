@@ -269,3 +269,20 @@ def test_wrong_answers_are_caught_except_the_known_quantity_blind_spot(conn):
     missed = [r["id"] for r in sensitivity.check(conn, QUESTIONS, wrong) if not r["caught"]]
     assert missed == [16]
     assert db.run(conn, "SELECT DISTINCT Quantity FROM InvoiceLine")[0] == [(1,)]
+
+
+# --- every run leaves an audit file and a RUN_LOG.md entry -----------------------------
+
+def test_every_command_appends_a_run_log_entry_and_writes_an_audit(tmp_path):
+    from checkedsql import cli
+    log, out = tmp_path / "RUN_LOG.md", tmp_path / "output"
+    common = ["--log", str(log), "--out-root", str(out)]
+    assert cli.main(common + ["check-gold"]) == 0
+    assert cli.main(common + ["check-wrong"]) in (0, 1)
+    assert cli.main(common + ["run", "--replies", str(ROOT / "replays" / "claude-code-subagents.json")]) == 0
+    text = log.read_text()
+    assert text.startswith("# Run log") and text.count("\n## ") == 3
+    assert "· check-gold" in text and "· check-wrong" in text and "· run" in text
+    assert "- Commit: " in text and "sha256" in text and "Gold SQL errors: 0/20" in text
+    assert len(list((out / "checks").glob("*.json"))) == 2
+    assert len(list((out / "runs").glob("run_*.json"))) == 1 and len(list((out / "runs").glob("run_*.md"))) == 1
