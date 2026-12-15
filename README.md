@@ -15,15 +15,24 @@ accepted, so that a score of "20/20" means something.
 
 ## 2. How to run it
 
+### Install
+
 Python 3.10 or later. From a fresh clone:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt && python -m pip install .
+```
+
+### Test
+
+```bash
 python -m pytest -q                       # offline tests: no login, no API key, no network
 ```
 
-Then, from the project folder:
+### Usage
+
+From the project folder:
 
 ```bash
 python -m checkedsql doctor               # privacy + honesty gate (must pass before a live run)
