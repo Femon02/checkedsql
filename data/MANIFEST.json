@@ -1,0 +1,33 @@
+{
+  "about": "What the gold answers were hand-checked against. Change only after re-checking the changed gold answers by hand; see src/checkedsql/manifest.py.",
+  "database": {
+    "file": "data/Chinook_Sqlite.sqlite",
+    "sha256": "bdf635be69850bd3be09c9a2dbeef7ddfb80036bd3ef3381383cd03b61e4a61a",
+    "source": "https://github.com/lerocha/chinook-database (data/NOTICE.md)"
+  },
+  "gold_checked_by": "Yuhao Fu",
+  "gold_checked_on": "2026-10-21",
+  "fingerprints_recorded_on": "2026-12-15, from the unchanged database file and gold SQL at commit e76d059",
+  "gold_fingerprints": {
+    "1": "74959103e6b03b98",
+    "2": "03214c5c48b8c46d",
+    "3": "b038e325b98ad85f",
+    "4": "77471ebe3613f471",
+    "5": "c42a4c1d750fb619",
+    "6": "de197b1cf39b9cdd",
+    "7": "529d4ac1508ce5c6",
+    "8": "eb8d1b3d04c10d3f",
+    "9": "fc5cac960ad922c0",
+    "10": "6e45fbe59241bc73",
+    "11": "ed62c74df71d8e1f",
+    "12": "a08f6433cb7bca38",
+    "13": "300e5461e9c50d62",
+    "14": "342d52f4ba8b4cc1",
+    "15": "9817b1a5d015da4d",
+    "16": "841118b78ad3beeb",
+    "17": "0edb17c3539c1e7e",
+    "18": "99bc511d5b6b275b",
+    "19": "42b375b80cb2ef01",
+    "20": "2b0aec5f1b2d020d"
+  }
+}

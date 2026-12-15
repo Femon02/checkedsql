@@ -391,3 +391,37 @@ def test_run_is_refused_when_the_gate_fails(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(cli.model, "ClaudeCLI", lambda **kw: pytest.fail("the model must not be called"))
     assert cli.main(["--log", str(tmp_path / "L.md"), "--out-root", str(tmp_path), "run", "--limit", "1"]) == 3
     assert "REFUSED" in capsys.readouterr().out and not (tmp_path / "L.md").exists()
+
+
+# --- break attempt 2026-12-15: a different database file must not pass silently ---------
+
+def _tampered(tmp_path):
+    import shutil, sqlite3
+    path = tmp_path / "tampered.sqlite"
+    shutil.copyfile(DB, path)
+    c = sqlite3.connect(path)
+    c.execute("UPDATE Customer SET Country = 'Brasil' WHERE Country = 'Brazil'")
+    c.commit()
+    c.close()
+    return path
+
+
+def test_tampered_database_fails_check_gold_and_is_refused_by_run(tmp_path, capsys):
+    from checkedsql import cli
+    bad = _tampered(tmp_path)
+    common = ["--log", "-", "--out-root", str(tmp_path), "--db", str(bad)]
+    assert cli.main(common + ["check-gold"]) == 1
+    out = capsys.readouterr().out
+    assert "not the file the gold answers were checked on" in out and "[ 4] gold result differs" in out
+    replies = str(ROOT / "replays" / "claude-code-subagents.json")
+    assert cli.main(common + ["run", "--replies", replies]) == 3
+    assert cli.main(common + ["run", "--replies", replies, "--unverified-db"]) == 0
+    md = next((tmp_path / "runs").glob("*.md")).read_text()
+    assert "UNVERIFIED DATABASE" in md
+
+
+def test_pinned_database_and_gold_fingerprints_hold():
+    from checkedsql import manifest
+    m = manifest.load(ROOT / "data" / "MANIFEST.json")
+    assert manifest.db_status(m, DB)[0]
+    assert manifest.gold_drift(m, db.connect(DB), QUESTIONS) == []

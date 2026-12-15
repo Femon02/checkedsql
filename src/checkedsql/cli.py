@@ -20,7 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import doctor, evaluate, gold, labels, model, replay, report, runlog, sensitivity, suite
+from . import doctor, evaluate, gold, labels, manifest, model, replay, report, runlog, sensitivity, suite
 
 def _find_root():
     """The project folder: the source checkout this file is in, or else the current folder
@@ -38,6 +38,7 @@ DEFAULT_WRONG = ROOT / "data" / "wrong_answers.json"
 DEFAULT_RIGHT = ROOT / "data" / "right_answers.json"
 DEFAULT_VARIANTS = ROOT / "data" / "variants.json"
 DEFAULT_REPLAY = ROOT / "replays" / "claude-code-subagents.json"
+DEFAULT_MANIFEST = ROOT / "data" / "MANIFEST.json"
 DEFAULT_LOG = ROOT / "RUN_LOG.md"
 DEFAULT_OUT = ROOT / "output"
 
@@ -78,9 +79,12 @@ def _log(a, name, result, outputs, inputs, when):
 def cmd_check_gold(a):
     when = runlog.stamp()
     qs = _questions(a.questions)
+    m = manifest.load(DEFAULT_MANIFEST)
     with suite.Suite(a.db, _variants(a)) as st:
         results = list(gold.check_suite(st, qs))
         note = _dbs_note(st)
+        db_ok, db_msg = manifest.db_status(m, a.db)
+        drift = manifest.gold_drift(m, st.original, qs)
     errors = ties = 0
     for r in results:
         status = f"ERROR {r['error']}" if r["error"] else f"{len(r['rows'])} row(s): {r['rows'][:5]}"
@@ -89,12 +93,17 @@ def cmd_check_gold(a):
             ties += 1
             print(f"     !! TIE at first place: {r['tie']} — the gold answer is an arbitrary pick")
         errors += bool(r["error"])
-    line = f"Gold SQL errors: {errors}/{len(results)} · tied top-one answers: {ties}" + note
+    print(f"\n{'OK  ' if db_ok else 'FAIL'} {db_msg}")
+    for d in drift:
+        print(f"FAIL [{d['id']:>2}] gold result differs from the hand-checked one (pinned {d['pinned']}, now {d['now']})")
+    line = (f"Gold SQL errors: {errors}/{len(results)} · tied top-one answers: {ties} · pinned database: "
+            f"{'yes' if db_ok else 'NO'} · gold results changed since the hand check: {len(drift)}" + note)
     print(f"\n{line}. A human still has to read each result and confirm it answers the question.")
-    audit = _audit(a, "check-gold", {"errors": errors, "ties": ties, "questions": len(qs),
+    audit = _audit(a, "check-gold", {"errors": errors, "ties": ties, "questions": len(qs), "database_pinned": db_ok,
+                                     "database": db_msg, "gold_drift": drift,
                                      "results": [{**r, "rows": (r["rows"] or [])[:20]} for r in results]}, when)
-    _log(a, "check-gold", line, [audit], _inputs(a), when)
-    return 1 if errors or ties else 0
+    _log(a, "check-gold", line, [audit], _inputs(a, DEFAULT_MANIFEST), when)
+    return 1 if errors or ties or drift or not db_ok else 0
 
 
 def cmd_check_wrong(a):
@@ -188,19 +197,24 @@ def cmd_run(a):
             failed = ", ".join(c["check"] for c in checks if not c["ok"])
             print(f"REFUSED: the ethics gate fails ({failed}). Run `python -m checkedsql doctor`, fix it, then run again.")
             return 3
+    db_ok, db_msg = manifest.db_status(manifest.load(DEFAULT_MANIFEST), a.db)
+    if not db_ok and not a.unverified_db:
+        print(f"REFUSED: {db_msg}. The gold answers were not checked on it. "
+              "Use the pinned file, or add --unverified-db to run anyway (the run is then labelled unverified).")
+        return 3
     qs = _questions(a.questions, a.limit, a.ids)
     out_dir = Path(a.out_root) / "runs"
     inputs = _inputs(a)
     if a.replies:
         r = replay.load(a.replies)
-        source = {"kind": "replay", "file": Path(a.replies).name, "how": r["how"]}
+        source = {"kind": "replay", "file": Path(a.replies).name, "how": r["how"], "database_pinned": db_ok}
         path, s = evaluate.run(a.db, qs, replay.ReplayBackend(r["replies"], qs, model=r["model"]),
                                out_dir=out_dir, source=source, variants=_variants(a))
         inputs.append(a.replies)
         line = f"{s['verdicts']['MATCH']}/{s['questions']} matched (replay of `{source['file']}`: no tokens measured)"
     else:
         backend = model.ClaudeCLI(model=a.model, effort=a.effort, binary=a.claude)
-        source = {"kind": "claude-cli", "cli_version": backend.version(),
+        source = {"kind": "claude-cli", "cli_version": backend.version(), "database_pinned": db_ok,
                   "argv": model.command("<system prompt>", a.model, a.effort, a.claude)}
         path, s = evaluate.run(a.db, qs, backend, out_dir=out_dir, source=source, effort=a.effort,
                                variants=_variants(a))
@@ -257,6 +271,8 @@ def main(argv=None):
     r.add_argument("--effort", default=model.DEFAULT_EFFORT, choices=model.EFFORTS)
     r.add_argument("--claude", default="claude", help="path to the Claude Code CLI (default: claude on PATH)")
     r.add_argument("--replies", help="replies file to score offline instead of calling a model")
+    r.add_argument("--unverified-db", action="store_true",
+                   help="allow a database that is not the pinned file (the run is labelled unverified)")
     r.set_defaults(fn=cmd_run)
     for name, fn in (("labels", cmd_labels), ("report", cmd_report)):
         s = sub.add_parser(name)

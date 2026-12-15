@@ -52,7 +52,7 @@ def evaluate_one(suite, backend, system, q):
         return row
 
     kind, sql, problems = contract.check(reply.text)
-    row.update(model_sql=sql, contract_problems=problems)
+    row.update(model_sql=sql, contract_problems=problems, identical_to_gold=_same_text(sql, q["gold_sql"]))
     if kind == "REFUSAL":
         row.update(verdict="REFUSED")
     elif kind == "SELECT":
@@ -64,6 +64,12 @@ def evaluate_one(suite, backend, system, q):
             would_be, _, rows = suite.judge(sql, q["gold_sql"])
             row.update(would_be=would_be, pred_rows_sample=_sample(rows))
     return row
+
+
+def _same_text(a, b):
+    """Same SQL text after whitespace, case and a trailing semicolon: a copy of the gold answer?"""
+    norm = lambda t: " ".join((t or "").replace(";", " ").split()).lower()
+    return bool(a) and norm(a) == norm(b)
 
 
 def _sample(rows, n=5):
@@ -114,6 +120,7 @@ def _run(suite, db_path, questions, backend, out_dir, echo, source, effort):
         "stopped": stopped,
         "verdicts": {v: sum(r["verdict"] == v for r in rows) for v in VERDICTS},
         "fallbacks": sum(r["fell_back"] for r in rows),
+        "identical_to_gold": sum(bool(r.get("identical_to_gold")) for r in rows),
         "tokens": {k: _total(r["usage"].get(k) for r in rows if r["verdict"] != "NOT_RUN") for k in TOKEN_KEYS},
         "system_prompt": system,
     }

@@ -29,6 +29,9 @@ def build(run_path):
                "api": "live API run (before 2026-12-15)"}.get(src.get("kind"), src.get("kind"))
         out += [f"Model `{s['model']}`, effort `{s['effort']}`, {how}."
                 + (f" CLI version: `{src['cli_version']}`." if src.get("cli_version") else "")]
+    if src.get("database_pinned") is False:
+        out += ["**UNVERIFIED DATABASE.** This run used a database file that is not the one the gold answers were "
+                "hand-checked on (data/MANIFEST.json). A MATCH here does not mean the answer is right.", ""]
     for c in s.get("corrections") or []:
         out += [f"**Corrected {c['date']}:** {c['fields']} was {c['was']!r}, now {c['now']!r}. {c['why']}", ""]
     if s.get("stopped"):
@@ -43,6 +46,9 @@ def build(run_path):
         f"- **Matched the hand-checked answer:** {matched}/{s['questions']}",
         f"- **Model errors:** {model_errors}" + (f" (plus {len(checker)} checker mistake(s), counted separately)" if checker else ""),
         *([f"- **No answer to score** (call failed, not run, or gold error): {len(not_model)}"] if not_model else []),
+        *([f"- **Replies word for word the same as the gold SQL:** {s['identical_to_gold']} "
+            "(not wrong in itself for a short question, but in a replay it is the first thing to check: "
+            "the harness cannot tell who wrote a reply)"] if s.get("identical_to_gold") else []),
         *([] if replayed else [
             f"- **Served by a model other than the one requested:** {s['fallbacks']}",
             f"- **Tokens (as reported by the CLI):** {t['input_tokens']} in, {t['output_tokens']} out, "
