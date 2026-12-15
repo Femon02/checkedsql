@@ -79,3 +79,13 @@ What I did next: (1) Corrected the old file in place, with a visible `correction
 What Claude or another person contributed: Claude wrote the gate, the pinning and the hostile replies, ran the break attempts, and noticed the overwritten file while writing the honest-run report. I decided to keep the copied-gold weakness as a stated limitation, and to show the live call's real failure instead of skipping it.
 What I understand now / still do not understand: The clean runs found nothing. Every real problem came from attacking the project or from the gate. A checker can be fooled by its own data, as with Brasil, as easily as by the model. I still cannot prove who wrote a replayed reply.
 Evidence, commit, and next step: commits `e76d059`, `e0896b1`, `41ccd13`, `d692d9a`; `reports/HONEST-RUN.md` §5. Next: the live run from an allowed network, then the Frictional audit, the pull request and the video.
+
+## Dated entry
+
+Date (mark retrospective entries): 2026-12-15
+What I tried and expected: Run the course's Frictional audit on the branch, with `--run`, so the project is installed and tested in a clean Linux container. I expected it to pass, because the tests pass locally.
+What happened / what I found difficult or checked: The static audit went from three next steps (no FRICTIONAL.md, no LICENSE, no install section) to one: the README had install commands but no heading named Install. The container run never started: `docker pull python:3.12-slim` made no progress for over ten minutes. Preparing for it also showed that the slim image has no `git`, so the gate and four tests would have crashed there.
+What I did next: Split the README's run section into Install, Test and Usage; the audit now lists no next steps. Made the gate fail closed without git, and skipped only the tests that need a git binary. Stopped the stuck pull. Cloned the repository into an empty folder and followed the README word for word: everything passed.
+What Claude or another person contributed: Claude ran the audits, found the missing-git problem by reading the run spec against the slim image, and did the fresh-clone check. I decided a clean-folder check, clearly labelled, was better than claiming a container run that did not happen.
+What I understand now / still do not understand: "It works on my machine" hides missing tools, not just missing packages. I have not seen it run on a clean Linux machine. The instructor's `--run` will be the first time.
+Evidence, commit, and next step: `reports/frictional-audit/` (audit at `3fe5413`); `frictional-run.json`. Next: push the branch and open the pull request, with Yuhao's approval.
