@@ -164,6 +164,7 @@ def compute_claims():
         _, s = evaluate.run(DEFAULT_DB, qs, replay.ReplayBackend(rep["replies"], qs, model=rep["model"]),
                             out_dir=tmp, echo=lambda *_: None, variants=suite.load(DEFAULT_VARIANTS))
     out["replay_suite"] = f"{s['verdicts']['MATCH']}/{s['questions']}"
+    out["replay_identical_to_gold"] = f"{s['identical_to_gold']} of the {s['questions']}"
     return out
 
 
