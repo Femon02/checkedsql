@@ -29,6 +29,8 @@ def build(run_path):
                "api": "live API run (before 2026-12-15)"}.get(src.get("kind"), src.get("kind"))
         out += [f"Model `{s['model']}`, effort `{s['effort']}`, {how}."
                 + (f" CLI version: `{src['cli_version']}`." if src.get("cli_version") else "")]
+    for c in s.get("corrections") or []:
+        out += [f"**Corrected {c['date']}:** {c['fields']} was {c['was']!r}, now {c['now']!r}. {c['why']}", ""]
     if s.get("stopped"):
         out += ["", f"**Run stopped early:** {s['stopped']}. Questions after that point are NOT_RUN, "
                 "not wrong answers.", ""]

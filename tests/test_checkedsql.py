@@ -203,7 +203,7 @@ CLI_OK = json.dumps({"type": "result", "is_error": False, "result": "SELECT COUN
 
 
 def test_cli_call_is_isolated_and_never_passes_an_api_key(monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-not-a-real-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "dummy-value")
     monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-token")
     runner = FakeRunner(CLI_OK)
     reply = model.ClaudeCLI(runner=runner).ask("SYSTEM", "How many artists are there?")
@@ -239,12 +239,11 @@ def test_cli_reports_a_different_serving_model():
 def test_source_code_never_reads_an_api_key():
     """The course rule: no code may read ANTHROPIC_API_KEY. The only mention allowed is the list
     of variables model.py removes from the child's environment."""
-    src = ROOT / "src" / "checkedsql"
-    for f in src.glob("*.py"):
-        text = f.read_text()
-        assert "import anthropic" not in text and "getenv" not in text, f
-        assert "environ[" not in text and "environ.get" not in text, f
-    assert (ROOT / "requirements.txt").read_text().find("anthropic") == -1
+    from checkedsql import doctor
+    check = next(c for c in doctor.privacy(ROOT) if c["check"].startswith("P5"))
+    assert check["ok"], check["failures"]
+    assert "anthropic" not in (ROOT / "requirements.txt").read_text()
+    assert "dependencies = []" in (ROOT / "pyproject.toml").read_text()
 
 
 # --- replay mode (no model call) ------------------------------------------------------
@@ -332,3 +331,63 @@ def test_every_command_appends_a_run_log_entry_and_writes_an_audit(tmp_path):
     assert "- Commit: " in text and "sha256" in text and "Gold SQL errors: 0/40" in text
     assert len(list((out / "checks").glob("*.json"))) == 3
     assert len(list((out / "runs").glob("run_*.json"))) == 1 and len(list((out / "runs").glob("run_*.md"))) == 1
+
+
+# --- the ethics gate --------------------------------------------------------------------
+
+def _git_repo(path):
+    run = lambda *a: subprocess.run(["git", *a], cwd=path, check=True, capture_output=True)
+    run("init", "-q")
+    run("config", "user.email", "test@localhost")
+    run("config", "user.name", "test")
+    return run
+
+
+def test_privacy_gate_catches_a_planted_key_in_files_and_in_history(tmp_path):
+    from checkedsql import doctor
+    run = _git_repo(tmp_path)
+    (tmp_path / "src").mkdir()
+    fake = "sk-ant-" + "x" * 30                      # built at runtime so this test file holds no key-shaped string
+    (tmp_path / "notes.txt").write_text(f"key {fake}\n")
+    checks = {c["check"][:2]: c for c in doctor.privacy(tmp_path)}
+    assert not checks["P1"]["ok"] and "notes.txt:1" in checks["P1"]["failures"][0]
+    run("add", "notes.txt")
+    run("commit", "-qm", "oops")
+    (tmp_path / "notes.txt").write_text("removed\n")
+    run("commit", "-qam", "remove it")
+    checks = {c["check"][:2]: c for c in doctor.privacy(tmp_path)}
+    assert checks["P1"]["ok"] and not checks["P2"]["ok"]   # deleting the file does not clean the history
+
+
+def test_privacy_gate_catches_a_tracked_env_file_and_an_email(tmp_path):
+    from checkedsql import doctor
+    run = _git_repo(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / ".env").write_text("X=1\n")
+    (tmp_path / "people.md").write_text("write to someone" + "@" + "example.com\n")
+    run("add", "-f", ".env", "people.md")
+    checks = {c["check"][:2]: c for c in doctor.privacy(tmp_path)}
+    assert not checks["P3"]["ok"] and not checks["P4"]["ok"]
+
+
+def test_honesty_gate_catches_claim_drift_and_a_replay_with_invented_tokens(tmp_path):
+    from checkedsql import doctor
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "output" / "runs").mkdir(parents=True)
+    (tmp_path / "README.md").write_text("We catch 16/18 wrong answers.\n")
+    (tmp_path / "docs" / "CLAIMS.json").write_text(json.dumps(
+        [{"id": "wrong_suite", "value": "16/18", "text": "16/18 wrong answers", "appears_in": ["README.md"]}]))
+    (tmp_path / "output" / "runs" / "run_x.json").write_text(json.dumps({"summary": {
+        "run_at": "2026-12-01", "source": {"kind": "replay"}, "tokens": {"input_tokens": 0}}}))
+    checks = {c["check"][:2]: c for c in doctor.honesty(tmp_path, lambda: {"wrong_suite": "15/18"})}
+    assert not checks["H2"]["ok"] and "replay records token counts" in checks["H2"]["failures"][0]
+    assert not checks["H3"]["ok"] and "recomputed '15/18'" in checks["H3"]["failures"][0]
+    assert not checks["H5"]["ok"]                        # no RUN_LOG.md entry for the run
+
+
+def test_run_is_refused_when_the_gate_fails(monkeypatch, tmp_path, capsys):
+    from checkedsql import cli
+    monkeypatch.setattr(cli, "_gate", lambda a, quiet=False: (False, [{"check": "P1 test", "ok": False}]))
+    monkeypatch.setattr(cli.model, "ClaudeCLI", lambda **kw: pytest.fail("the model must not be called"))
+    assert cli.main(["--log", str(tmp_path / "L.md"), "--out-root", str(tmp_path), "run", "--limit", "1"]) == 3
+    assert "REFUSED" in capsys.readouterr().out and not (tmp_path / "L.md").exists()

@@ -7,6 +7,7 @@
   run [--limit N]         ask Claude every question through `claude -p` (your Claude login, no API key),
                           write output/runs/run_<time>.json and its report
   run --replies FILE      score replies collected earlier instead of calling a model (offline)
+  doctor                  the ethics gate: privacy and honesty checks (run refuses to call the model if it fails)
   labels RUN              write the hand-labelling template for a run's misses
   report RUN              write the run's Markdown report (uses the labels filled in so far)
 
@@ -16,16 +17,27 @@ an entry to RUN_LOG.md (see runlog.py).
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
-from . import evaluate, gold, labels, model, replay, report, runlog, sensitivity, suite
+from . import doctor, evaluate, gold, labels, model, replay, report, runlog, sensitivity, suite
 
-ROOT = Path(__file__).resolve().parents[2]
+def _find_root():
+    """The project folder: the source checkout this file is in, or else the current folder
+    (after a plain `pip install .` the code lives in site-packages, away from data/)."""
+    for candidate in (Path(__file__).resolve().parents[2], Path.cwd()):
+        if (candidate / "data" / "questions.json").exists():
+            return candidate
+    raise SystemExit("checkedsql: run this from the project folder (the one with data/questions.json)")
+
+
+ROOT = _find_root()
 DEFAULT_DB = ROOT / "data" / "Chinook_Sqlite.sqlite"
 DEFAULT_QUESTIONS = ROOT / "data" / "questions.json"
 DEFAULT_WRONG = ROOT / "data" / "wrong_answers.json"
 DEFAULT_RIGHT = ROOT / "data" / "right_answers.json"
 DEFAULT_VARIANTS = ROOT / "data" / "variants.json"
+DEFAULT_REPLAY = ROOT / "replays" / "claude-code-subagents.json"
 DEFAULT_LOG = ROOT / "RUN_LOG.md"
 DEFAULT_OUT = ROOT / "output"
 
@@ -123,7 +135,59 @@ def cmd_check_right(a):
     return 1 if bad else 0
 
 
+def compute_claims():
+    """The headline numbers, recomputed from the code and the committed data (for doctor's H3)."""
+    qs = _questions(DEFAULT_QUESTIONS)
+    out = {}
+    with suite.Suite(DEFAULT_DB) as st:
+        w = list(sensitivity.check(st, qs, sensitivity.load(DEFAULT_WRONG)))
+        out["wrong_original"] = f"{sum(r['caught'] for r in w)}/{len(w)}"
+    with suite.Suite(DEFAULT_DB, suite.load(DEFAULT_VARIANTS)) as st:
+        g = list(gold.check_suite(st, qs))
+        out["gold"] = f"{sum(bool(r['error']) for r in g)} errors, {sum(bool(r['tie']) for r in g)} ties, {len(g)} checks"
+        w = list(sensitivity.check(st, qs, sensitivity.load(DEFAULT_WRONG)))
+        out["wrong_suite"] = f"{sum(r['caught'] for r in w)}/{len(w)}"
+        out["blind_spots"] = ", ".join(str(r["id"]) for r in w if not r["caught"])
+        r = list(sensitivity.check_right(st, qs, sensitivity.load(DEFAULT_RIGHT)))
+        out["right_suite"] = f"{sum(x['accepted'] for x in r)}/{len(r)}"
+    rep = replay.load(DEFAULT_REPLAY)
+    with tempfile.TemporaryDirectory() as tmp:
+        _, s = evaluate.run(DEFAULT_DB, qs, replay.ReplayBackend(rep["replies"], qs, model=rep["model"]),
+                            out_dir=tmp, echo=lambda *_: None, variants=suite.load(DEFAULT_VARIANTS))
+    out["replay_suite"] = f"{s['verdicts']['MATCH']}/{s['questions']}"
+    return out
+
+
+def _gate(a, quiet=False):
+    """Run the ethics gate; print it; return (ok, checks)."""
+    checks = doctor.privacy(ROOT) + doctor.honesty(ROOT, compute_claims)
+    if not quiet:
+        for c in checks:
+            print(f"{'PASS' if c['ok'] else 'FAIL'}  {c['check']}  ({c['detail']})")
+            for f in c["failures"]:
+                print(f"        - {f}")
+    return all(c["ok"] for c in checks), checks
+
+
+def cmd_doctor(a):
+    when = runlog.stamp()
+    ok, checks = _gate(a)
+    failed = [c["check"].split()[0] for c in checks if not c["ok"]]
+    line = f"Ethics gate: {'PASS' if ok else 'FAIL'} · {len(checks) - len(failed)}/{len(checks)} checks pass" + (
+        f" · failing: {', '.join(failed)}" if failed else "")
+    print(f"\n{line}\nA PASS means these specific failures were not found; a person still signs reports/ATTESTATION.md.")
+    audit = _audit(a, "doctor", {"ok": ok, "checks": checks}, when)
+    _log(a, "doctor", line, [audit], [], when)
+    return 0 if ok else 1
+
+
 def cmd_run(a):
+    if not a.replies:
+        ok, checks = _gate(a, quiet=True)
+        if not ok:
+            failed = ", ".join(c["check"] for c in checks if not c["ok"])
+            print(f"REFUSED: the ethics gate fails ({failed}). Run `python -m checkedsql doctor`, fix it, then run again.")
+            return 3
     qs = _questions(a.questions, a.limit, a.ids)
     out_dir = Path(a.out_root) / "runs"
     inputs = _inputs(a)
@@ -185,6 +249,7 @@ def main(argv=None):
     rt = sub.add_parser("check-right")
     rt.add_argument("--right", default=str(DEFAULT_RIGHT))
     rt.set_defaults(fn=cmd_check_right)
+    sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     r = sub.add_parser("run")
     r.add_argument("--limit", type=int)
     r.add_argument("--ids", type=int, nargs="+", help="only these question ids")

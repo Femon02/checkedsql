@@ -23,11 +23,20 @@
     "tokens": {
       "input_tokens": null,
       "output_tokens": null,
-      "cache_read_input_tokens": 0,
-      "cache_creation_input_tokens": 0
+      "cache_read_input_tokens": null,
+      "cache_creation_input_tokens": null
     },
     "cost_usd": null,
-    "system_prompt": "You translate English questions into SQLite queries for the database below.\n\nCONTRACT:\n- Reply with exactly one SQLite SELECT statement (it may start with WITH) and nothing else:\n  no markdown, no code fences, no comments, no explanation.\n- Use only the tables and columns in the schema.\n- If the question cannot be answered from this schema, reply with exactly: CANNOT_ANSWER\n\nSCHEMA:\nCREATE TABLE [Album]\n(\n    [AlbumId] INTEGER  NOT NULL,\n    [Title] NVARCHAR(160)  NOT NULL,\n    [ArtistId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_Album] PRIMARY KEY  ([AlbumId]),\n    FOREIGN KEY ([ArtistId]) REFERENCES [Artist] ([ArtistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Artist]\n(\n    [ArtistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Artist] PRIMARY KEY  ([ArtistId])\n)\n\nCREATE TABLE [Customer]\n(\n    [CustomerId] INTEGER  NOT NULL,\n    [FirstName] NVARCHAR(40)  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [Company] NVARCHAR(80),\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60)  NOT NULL,\n    [SupportRepId] INTEGER,\n    CONSTRAINT [PK_Customer] PRIMARY KEY  ([CustomerId]),\n    FOREIGN KEY ([SupportRepId]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Employee]\n(\n    [EmployeeId] INTEGER  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [FirstName] NVARCHAR(20)  NOT NULL,\n    [Title] NVARCHAR(30),\n    [ReportsTo] INTEGER,\n    [BirthDate] DATETIME,\n    [HireDate] DATETIME,\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60),\n    CONSTRAINT [PK_Employee] PRIMARY KEY  ([EmployeeId]),\n    FOREIGN KEY ([ReportsTo]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Genre]\n(\n    [GenreId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Genre] PRIMARY KEY  ([GenreId])\n)\n\nCREATE TABLE [Invoice]\n(\n    [InvoiceId] INTEGER  NOT NULL,\n    [CustomerId] INTEGER  NOT NULL,\n    [InvoiceDate] DATETIME  NOT NULL,\n    [BillingAddress] NVARCHAR(70),\n    [BillingCity] NVARCHAR(40),\n    [BillingState] NVARCHAR(40),\n    [BillingCountry] NVARCHAR(40),\n    [BillingPostalCode] NVARCHAR(10),\n    [Total] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Invoice] PRIMARY KEY  ([InvoiceId]),\n    FOREIGN KEY ([CustomerId]) REFERENCES [Customer] ([CustomerId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [InvoiceLine]\n(\n    [InvoiceLineId] INTEGER  NOT NULL,\n    [InvoiceId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    [Quantity] INTEGER  NOT NULL,\n    CONSTRAINT [PK_InvoiceLine] PRIMARY KEY  ([InvoiceLineId]),\n    FOREIGN KEY ([InvoiceId]) REFERENCES [Invoice] ([InvoiceId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [MediaType]\n(\n    [MediaTypeId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_MediaType] PRIMARY KEY  ([MediaTypeId])\n)\n\nCREATE TABLE [Playlist]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Playlist] PRIMARY KEY  ([PlaylistId])\n)\n\nCREATE TABLE [PlaylistTrack]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_PlaylistTrack] PRIMARY KEY  ([PlaylistId], [TrackId]),\n    FOREIGN KEY ([PlaylistId]) REFERENCES [Playlist] ([PlaylistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Track]\n(\n    [TrackId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(200)  NOT NULL,\n    [AlbumId] INTEGER,\n    [MediaTypeId] INTEGER  NOT NULL,\n    [GenreId] INTEGER,\n    [Composer] NVARCHAR(220),\n    [Milliseconds] INTEGER  NOT NULL,\n    [Bytes] INTEGER,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Track] PRIMARY KEY  ([TrackId]),\n    FOREIGN KEY ([AlbumId]) REFERENCES [Album] ([AlbumId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([GenreId]) REFERENCES [Genre] ([GenreId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([MediaTypeId]) REFERENCES [MediaType] ([MediaTypeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n"
+    "system_prompt": "You translate English questions into SQLite queries for the database below.\n\nCONTRACT:\n- Reply with exactly one SQLite SELECT statement (it may start with WITH) and nothing else:\n  no markdown, no code fences, no comments, no explanation.\n- Use only the tables and columns in the schema.\n- If the question cannot be answered from this schema, reply with exactly: CANNOT_ANSWER\n\nSCHEMA:\nCREATE TABLE [Album]\n(\n    [AlbumId] INTEGER  NOT NULL,\n    [Title] NVARCHAR(160)  NOT NULL,\n    [ArtistId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_Album] PRIMARY KEY  ([AlbumId]),\n    FOREIGN KEY ([ArtistId]) REFERENCES [Artist] ([ArtistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Artist]\n(\n    [ArtistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Artist] PRIMARY KEY  ([ArtistId])\n)\n\nCREATE TABLE [Customer]\n(\n    [CustomerId] INTEGER  NOT NULL,\n    [FirstName] NVARCHAR(40)  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [Company] NVARCHAR(80),\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60)  NOT NULL,\n    [SupportRepId] INTEGER,\n    CONSTRAINT [PK_Customer] PRIMARY KEY  ([CustomerId]),\n    FOREIGN KEY ([SupportRepId]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Employee]\n(\n    [EmployeeId] INTEGER  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [FirstName] NVARCHAR(20)  NOT NULL,\n    [Title] NVARCHAR(30),\n    [ReportsTo] INTEGER,\n    [BirthDate] DATETIME,\n    [HireDate] DATETIME,\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60),\n    CONSTRAINT [PK_Employee] PRIMARY KEY  ([EmployeeId]),\n    FOREIGN KEY ([ReportsTo]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Genre]\n(\n    [GenreId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Genre] PRIMARY KEY  ([GenreId])\n)\n\nCREATE TABLE [Invoice]\n(\n    [InvoiceId] INTEGER  NOT NULL,\n    [CustomerId] INTEGER  NOT NULL,\n    [InvoiceDate] DATETIME  NOT NULL,\n    [BillingAddress] NVARCHAR(70),\n    [BillingCity] NVARCHAR(40),\n    [BillingState] NVARCHAR(40),\n    [BillingCountry] NVARCHAR(40),\n    [BillingPostalCode] NVARCHAR(10),\n    [Total] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Invoice] PRIMARY KEY  ([InvoiceId]),\n    FOREIGN KEY ([CustomerId]) REFERENCES [Customer] ([CustomerId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [InvoiceLine]\n(\n    [InvoiceLineId] INTEGER  NOT NULL,\n    [InvoiceId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    [Quantity] INTEGER  NOT NULL,\n    CONSTRAINT [PK_InvoiceLine] PRIMARY KEY  ([InvoiceLineId]),\n    FOREIGN KEY ([InvoiceId]) REFERENCES [Invoice] ([InvoiceId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [MediaType]\n(\n    [MediaTypeId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_MediaType] PRIMARY KEY  ([MediaTypeId])\n)\n\nCREATE TABLE [Playlist]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Playlist] PRIMARY KEY  ([PlaylistId])\n)\n\nCREATE TABLE [PlaylistTrack]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_PlaylistTrack] PRIMARY KEY  ([PlaylistId], [TrackId]),\n    FOREIGN KEY ([PlaylistId]) REFERENCES [Playlist] ([PlaylistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Track]\n(\n    [TrackId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(200)  NOT NULL,\n    [AlbumId] INTEGER,\n    [MediaTypeId] INTEGER  NOT NULL,\n    [GenreId] INTEGER,\n    [Composer] NVARCHAR(220),\n    [Milliseconds] INTEGER  NOT NULL,\n    [Bytes] INTEGER,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Track] PRIMARY KEY  ([TrackId]),\n    FOREIGN KEY ([AlbumId]) REFERENCES [Album] ([AlbumId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([GenreId]) REFERENCES [Genre] ([GenreId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([MediaTypeId]) REFERENCES [MediaType] ([MediaTypeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n",
+    "corrections": [
+      {
+        "date": "2026-12-15",
+        "fields": "tokens.cache_read_input_tokens, tokens.cache_creation_input_tokens (summary and every row)",
+        "was": 0,
+        "now": null,
+        "why": "A replay measures no tokens. The 2026-11-06 code wrote `or 0` for the cache fields, which recorded 'none used' instead of 'not measured'. Found by the ethics gate (check H2). The original file is in the Git history at commit 4a3c927 (results/run_20261106-170720.json)."
+      }
+    ]
   },
   "results": [
     {
@@ -43,8 +52,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Artist",
@@ -71,8 +80,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'",
@@ -99,8 +108,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT Album.Title FROM Album JOIN Artist ON Album.ArtistId = Artist.ArtistId WHERE Artist.Name = 'AC/DC'",
@@ -130,8 +139,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil'",
@@ -158,8 +167,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT SUM(Total) FROM Invoice",
@@ -186,8 +195,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT BillingCountry, SUM(Total) AS TotalAmount FROM Invoice GROUP BY BillingCountry",
@@ -231,8 +240,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY SUM(Total) DESC LIMIT 1",
@@ -259,8 +268,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT MediaType.Name, COUNT(Track.TrackId) AS TrackCount FROM MediaType LEFT JOIN Track ON Track.MediaTypeId = MediaType.MediaTypeId GROUP BY MediaType.MediaTypeId, MediaType.Name",
@@ -304,8 +313,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT AVG(Milliseconds) / 1000.0 FROM Track",
@@ -332,8 +341,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT e.FirstName, e.LastName FROM Employee e JOIN Employee m ON e.ReportsTo = m.EmployeeId WHERE m.FirstName = 'Nancy' AND m.LastName = 'Edwards'",
@@ -369,8 +378,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT strftime('%Y', InvoiceDate) AS Year, COUNT(*) AS InvoiceCount FROM Invoice GROUP BY strftime('%Y', InvoiceDate) ORDER BY Year",
@@ -414,8 +423,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT p.PlaylistId, p.Name FROM Playlist p WHERE NOT EXISTS (SELECT 1 FROM PlaylistTrack pt WHERE pt.PlaylistId = p.PlaylistId)",
@@ -455,8 +464,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT e.FirstName, e.LastName, COUNT(c.CustomerId) AS CustomerCount FROM Employee e JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId, e.FirstName, e.LastName",
@@ -495,8 +504,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT Name FROM Track ORDER BY Milliseconds DESC LIMIT 1",
@@ -523,8 +532,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT COUNT(DISTINCT Album.ArtistId) FROM Track JOIN Genre ON Track.GenreId = Genre.GenreId JOIN Album ON Track.AlbumId = Album.AlbumId WHERE Genre.Name = 'Jazz'",
@@ -551,8 +560,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT g.Name, SUM(il.UnitPrice * il.Quantity) AS Revenue FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.GenreId, g.Name",
@@ -596,8 +605,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId GROUP BY c.CustomerId, c.FirstName, c.LastName ORDER BY SUM(i.Total) DESC LIMIT 1",
@@ -625,8 +634,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT a.Title FROM Album a JOIN Track t ON t.AlbumId = a.AlbumId GROUP BY a.AlbumId, a.Title HAVING COUNT(t.TrackId) > 20",
@@ -665,8 +674,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Track WHERE Composer IS NULL OR TRIM(Composer) = ''",
@@ -693,8 +702,8 @@
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
       "cost_usd": null,
       "model_sql": "SELECT 100.0 * SUM(CASE WHEN UnitPrice = 0.99 THEN 1 ELSE 0 END) / COUNT(*) AS PercentagePricedAt099 FROM Track",
