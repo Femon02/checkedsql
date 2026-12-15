@@ -14,27 +14,37 @@ def build(run_path):
     unlabelled = [r["id"] for r in misses if r["id"] not in lab]
     checker = [r["id"] for r in misses if lab.get(r["id"], {}).get("category") == "checker-mistake"]
     matched = s["verdicts"]["MATCH"]
-    model_errors = len(misses) - len(checker)
+    not_model = [r["id"] for r in misses if r["verdict"] in ("MODEL_ERROR", "NOT_RUN", "GOLD_ERROR")]
+    model_errors = len(misses) - len(checker) - len(set(not_model) - set(checker))
 
     src = s.get("source") or {"kind": "api"}
     replayed = src.get("kind") == "replay"
-    cost = "unknown (a model without a price entry ran)" if s["cost_usd"] is None else f"${s['cost_usd']:.4f}"
     t = s["tokens"]
     out = [f"# CheckedSQL run {s['run_at']}", ""]
     if replayed:
-        out += [f"**Replay, not a live API run.** Replies from `{src['file']}`: model `{s['model']}`. {src['how']}",
-                "Token counts, cost, stop reason and fallback model are not measured in a replay.", ""]
+        out += [f"**Replay, not a live model run.** Replies from `{src['file']}`: model `{s['model']}`. {src['how']}",
+                "Token counts, stop reason and the serving model are not measured in a replay.", ""]
     else:
-        out += [f"Model `{s['model']}`, effort `{s['effort']}`, live API run."]
+        how = {"claude-cli": "live run through `claude -p` (Claude Code CLI, no API key)",
+               "api": "live API run (before 2026-12-15)"}.get(src.get("kind"), src.get("kind"))
+        out += [f"Model `{s['model']}`, effort `{s['effort']}`, {how}."
+                + (f" CLI version: `{src['cli_version']}`." if src.get("cli_version") else "")]
+    if s.get("stopped"):
+        out += ["", f"**Run stopped early:** {s['stopped']}. Questions after that point are NOT_RUN, "
+                "not wrong answers.", ""]
+    if s.get("suite"):
+        out += [f"Judged on {len(s['suite'])} database(s): "
+                + ", ".join(f"`{v['name']}`" for v in s["suite"]) + ". A MATCH must match on every one.", ""]
     out += [
         f"Database `{s['db']}`, {s['questions']} questions.",
         "",
         f"- **Matched the hand-checked answer:** {matched}/{s['questions']}",
         f"- **Model errors:** {model_errors}" + (f" (plus {len(checker)} checker mistake(s), counted separately)" if checker else ""),
+        *([f"- **No answer to score** (call failed, not run, or gold error): {len(not_model)}"] if not_model else []),
         *([] if replayed else [
-            f"- **Served by a fallback model:** {s['fallbacks']}",
-            f"- **Tokens:** {t['input_tokens']} in, {t['output_tokens']} out, "
-            f"{t['cache_read_input_tokens']} cache read · **estimated cost** {cost}"]),
+            f"- **Served by a model other than the one requested:** {s['fallbacks']}",
+            f"- **Tokens (as reported by the CLI):** {t['input_tokens']} in, {t['output_tokens']} out, "
+            f"{t['cache_read_input_tokens']} cache read"]),
         "",
         "| Verdict | Count |", "|---|---|",
         *[f"| {v} | {n} |" for v, n in s["verdicts"].items() if n],

@@ -1,11 +1,12 @@
-"""Offline tests: no API key, no network. The model is a fake that returns fixed replies."""
+"""Offline tests: no API key, no login, no network. The model is a fake that returns fixed replies."""
 import json
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 
 import pytest
 
-from checkedsql import compare, contract, db, evaluate, gold, labels, report
+from checkedsql import compare, contract, db, evaluate, gold, labels, model, report
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "Chinook_Sqlite.sqlite"
@@ -103,20 +104,22 @@ def test_no_tie_in_current_top_one_questions(conn):
 
 # --- the whole loop, with a fake model ------------------------------------------------
 
-class FakeClient:
-    """Stands in for anthropic.Anthropic(): replies[question] -> text."""
+class FakeBackend:
+    """Stands in for model.ClaudeCLI: replies[question] -> text."""
 
-    def __init__(self, replies, stop_reason="end_turn"):
-        self.replies, self.stop_reason, self.calls = replies, stop_reason, []
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+    kind = "fake"
 
-    def _create(self, **kw):
-        self.calls.append(kw)
-        q = kw["messages"][0]["content"]
-        usage = SimpleNamespace(input_tokens=100, output_tokens=20, cache_read_input_tokens=0,
-                                cache_creation_input_tokens=0, iterations=None)
-        return SimpleNamespace(content=[SimpleNamespace(type="text", text=self.replies.get(q, "CANNOT_ANSWER"))],
-                               stop_reason=self.stop_reason, model=kw["model"], usage=usage)
+    def __init__(self, replies, stop_reason="end_turn", error=None, model="claude-opus-5-5"):
+        self.replies, self.stop_reason, self.error, self.model, self.calls = replies, stop_reason, error, model, []
+
+    def ask(self, system, question):
+        self.calls.append((system, question))
+        if self.error:
+            return model.Reply(None, None, self.model, None, False, None, {}, self.error)
+        usage = {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 0,
+                 "cache_creation_input_tokens": 0}
+        return model.Reply(self.replies.get(question, "CANNOT_ANSWER"), self.stop_reason, self.model,
+                           self.model, False, "session-1", usage)
 
 
 def _q(i):
@@ -125,33 +128,42 @@ def _q(i):
 
 def test_run_end_to_end(tmp_path):
     qs = [_q(1), _q(4), _q(17), _q(3)]
-    client = FakeClient({
+    backend = FakeBackend({
         _q(1)["question"]: "SELECT COUNT(*) FROM Artist",                                  # MATCH
         _q(4)["question"]: "SELECT COUNT(*) FROM Customer WHERE Country = 'Brasil'",       # WRONG_RESULT
         _q(17)["question"]: "```sql\n" + _q(17)["gold_sql"] + "\n```",                     # CONTRACT_VIOLATION, would MATCH
         _q(3)["question"]: "SELECT Title FROM Albums",                                     # SQL_ERROR
     })
-    path, s = evaluate.run(DB, qs, client, out_dir=tmp_path, echo=lambda *_: None)
+    path, s = evaluate.run(DB, qs, backend, out_dir=tmp_path, echo=lambda *_: None)
     rows = {r["id"]: r for r in json.loads(path.read_text())["results"]}
     assert rows[1]["verdict"] == "MATCH"
     assert rows[4]["verdict"] == "WRONG_RESULT"
     assert rows[17]["verdict"] == "CONTRACT_VIOLATION" and rows[17]["would_be"] == "MATCH"
     assert rows[3]["verdict"] == "SQL_ERROR"
-    assert s["verdicts"]["MATCH"] == 1 and s["cost_usd"] > 0
-    # the request carries the contract, the schema, caching and the refusal fallback
-    call = client.calls[0]
-    assert "CANNOT_ANSWER" in call["system"][0]["text"] and "CREATE TABLE" in call["system"][0]["text"]
-    assert call["fallbacks"] == "default" and call["model"] == "claude-opus-5-5"
+    assert s["verdicts"]["MATCH"] == 1 and s["tokens"]["input_tokens"] == 400
+    assert "cost_usd" not in s   # nothing is billed per call under the Northeastern plan; no cost is invented
+    system, question = backend.calls[0]
+    assert "CANNOT_ANSWER" in system and "CREATE TABLE" in system and question == _q(1)["question"]
 
 
 def test_api_refusal_is_its_own_verdict(tmp_path):
-    path, s = evaluate.run(DB, [_q(1)], FakeClient({}, stop_reason="refusal"), out_dir=tmp_path, echo=lambda *_: None)
+    path, s = evaluate.run(DB, [_q(1)], FakeBackend({}, stop_reason="refusal"), out_dir=tmp_path, echo=lambda *_: None)
     assert s["verdicts"]["MODEL_REFUSAL"] == 1
 
 
+def test_failed_first_call_stops_the_run_and_is_never_scored_as_an_answer(tmp_path):
+    """EMPTY vs ERROR: a blocked network is MODEL_ERROR, the rest NOT_RUN; nothing counts as a wrong answer."""
+    backend = FakeBackend({}, error="API Error: 403 network not allowed")
+    path, s = evaluate.run(DB, [_q(1), _q(2), _q(3)], backend, out_dir=tmp_path, echo=lambda *_: None)
+    assert s["verdicts"]["MODEL_ERROR"] == 1 and s["verdicts"]["NOT_RUN"] == 2
+    assert s["verdicts"]["WRONG_RESULT"] == 0 and len(backend.calls) == 1 and "403" in s["stopped"]
+    text = report.build(path)
+    assert "Run stopped early" in text and "Model errors:** 0" in text
+
+
 def test_labels_template_never_overwrites_and_report_counts_checker_mistakes(tmp_path):
-    client = FakeClient({_q(1)["question"]: "SELECT 1", _q(4)["question"]: "SELECT 2"})
-    path, _ = evaluate.run(DB, [_q(1), _q(4)], client, out_dir=tmp_path, echo=lambda *_: None)
+    backend = FakeBackend({_q(1)["question"]: "SELECT 1", _q(4)["question"]: "SELECT 2"})
+    path, _ = evaluate.run(DB, [_q(1), _q(4)], backend, out_dir=tmp_path, echo=lambda *_: None)
     lp, made = labels.write_template(path)
     assert made and not labels.write_template(path)[1]
     data = json.loads(lp.read_text())
@@ -161,25 +173,90 @@ def test_labels_template_never_overwrites_and_report_counts_checker_mistakes(tmp
     assert "checker mistake" in text and "not labelled yet" in text
 
 
-# --- replay mode (no API) -------------------------------------------------------------
+# --- the claude -p backend, with a fake subprocess ------------------------------------
 
-def test_replay_scores_offline_and_never_claims_tokens_or_cost(tmp_path):
+class FakeRunner:
+    def __init__(self, stdout, returncode=0, exc=None):
+        self.stdout, self.returncode, self.exc, self.calls = stdout, returncode, exc, []
+
+    def __call__(self, argv, **kw):
+        self.calls.append((argv, kw))
+        if self.exc:
+            raise self.exc
+        return SimpleNamespace(returncode=self.returncode, stdout=self.stdout, stderr="")
+
+
+CLI_OK = json.dumps({"type": "result", "is_error": False, "result": "SELECT COUNT(*) FROM Artist",
+                     "stop_reason": "end_turn", "session_id": "s-1",
+                     "usage": {"input_tokens": 900, "output_tokens": 12, "cache_read_input_tokens": 0,
+                               "cache_creation_input_tokens": 0},
+                     "modelUsage": {"claude-opus-5-5": {}}})
+
+
+def test_cli_call_is_isolated_and_never_passes_an_api_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-not-a-real-key")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-token")
+    runner = FakeRunner(CLI_OK)
+    reply = model.ClaudeCLI(runner=runner).ask("SYSTEM", "How many artists are there?")
+    argv, kw = runner.calls[0]
+    assert argv[:2] == ["claude", "-p"] and argv[argv.index("--tools") + 1] == ""
+    assert "--strict-mcp-config" in argv and "--no-session-persistence" in argv
+    assert argv[argv.index("--system-prompt") + 1] == "SYSTEM" and argv[argv.index("--model") + 1] == "claude-opus-5-5"
+    assert "How many artists" not in " ".join(argv) and kw["input"] == "How many artists are there?"
+    assert "ANTHROPIC_API_KEY" not in kw["env"] and "ANTHROPIC_AUTH_TOKEN" not in kw["env"]
+    assert Path(kw["cwd"]).resolve() != ROOT.resolve() and not Path(kw["cwd"]).exists()   # empty temp dir, removed
+    assert reply.text == "SELECT COUNT(*) FROM Artist" and reply.served_by == "claude-opus-5-5"
+    assert not reply.fell_back and reply.usage["input_tokens"] == 900 and reply.error is None
+
+
+@pytest.mark.parametrize("runner, needle", [
+    (FakeRunner(json.dumps({"is_error": True, "result": "API Error: 403 network not allowed"}), returncode=1), "403"),
+    (FakeRunner("not json at all", returncode=1), "not JSON"),
+    (FakeRunner("", exc=FileNotFoundError()), "not found"),
+    (FakeRunner("", exc=subprocess.TimeoutExpired("claude", 1)), "no reply within"),
+])
+def test_cli_failures_are_errors_not_empty_answers(runner, needle):
+    reply = model.ClaudeCLI(runner=runner).ask("S", "Q")
+    assert reply.text is None and needle in reply.error
+
+
+def test_cli_reports_a_different_serving_model():
+    out = json.loads(CLI_OK)
+    out["modelUsage"] = {"claude-opus-5-5": {}, "claude-sonnet-5-5": {}}
+    reply = model.parse(0, json.dumps(out), "", "claude-opus-5-5")
+    assert reply.fell_back and "claude-sonnet-5-5" in reply.served_by
+
+
+def test_source_code_never_reads_an_api_key():
+    """The course rule: no code may read ANTHROPIC_API_KEY. The only mention allowed is the list
+    of variables model.py removes from the child's environment."""
+    src = ROOT / "src" / "checkedsql"
+    for f in src.glob("*.py"):
+        text = f.read_text()
+        assert "import anthropic" not in text and "getenv" not in text, f
+        assert "environ[" not in text and "environ.get" not in text, f
+    assert (ROOT / "requirements.txt").read_text().find("anthropic") == -1
+
+
+# --- replay mode (no model call) ------------------------------------------------------
+
+def test_replay_scores_offline_and_never_claims_tokens(tmp_path):
     from checkedsql import replay
     qs = [_q(1), _q(4)]
-    client = replay.ReplayClient({"1": "SELECT COUNT(*) FROM Artist", "4": "```sql\nSELECT 1\n```"}, qs)
+    backend = replay.ReplayBackend({"1": "SELECT COUNT(*) FROM Artist", "4": "```sql\nSELECT 1\n```"}, qs,
+                                   model="claude-opus-5-5")
     src = {"kind": "replay", "file": "r.json", "how": "test"}
-    path, s = evaluate.run(DB, qs, client, model_id="claude-opus-5-5", effort=None,
-                           out_dir=tmp_path, echo=lambda *_: None, source=src)
+    path, s = evaluate.run(DB, qs, backend, out_dir=tmp_path, echo=lambda *_: None, source=src)
     assert s["verdicts"]["MATCH"] == 1 and s["verdicts"]["CONTRACT_VIOLATION"] == 1
-    assert s["cost_usd"] is None and s["tokens"]["input_tokens"] is None
+    assert s["tokens"]["input_tokens"] is None
     text = report.build(path)
-    assert "Replay, not a live API run" in text and "estimated cost" not in text
+    assert "Replay, not a live model run" in text and "Tokens" not in text
 
 
 def test_replay_refuses_a_file_with_missing_replies():
     from checkedsql import replay
     with pytest.raises(ValueError, match="no reply for question"):
-        replay.ReplayClient({"1": "SELECT 1"}, [_q(1), _q(2)])
+        replay.ReplayBackend({"1": "SELECT 1"}, [_q(1), _q(2)])
 
 
 # --- does the checker catch wrong answers? --------------------------------------------

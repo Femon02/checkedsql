@@ -2,8 +2,9 @@
 
   check-gold              run every gold query, flag errors and tied "top one" answers (no API call)
   check-wrong             score deliberately wrong answers; any that still match are blind spots
-  run [--limit N]         ask the model every question, write results/run_<time>.json
-  run --replies FILE      score replies collected earlier instead of calling the API (no key needed)
+  run [--limit N]         ask Claude every question through `claude -p` (your Claude login, no API key),
+                          write output/runs/run_<time>.json
+  run --replies FILE      score replies collected earlier instead of calling a model (offline)
   labels RUN              write the hand-labelling template for a run's misses
   report RUN              write the run's Markdown report (uses the labels filled in so far)
 """
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from . import db, evaluate, gold, labels, model, replay, report, sensitivity
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = ROOT / "data" / "Chinook_Sqlite.sqlite"
 DEFAULT_QUESTIONS = ROOT / "data" / "questions.json"
 DEFAULT_WRONG = ROOT / "data" / "wrong_answers.json"
@@ -60,17 +61,19 @@ def cmd_run(a):
     if a.replies:
         r = replay.load(a.replies)
         source = {"kind": "replay", "file": Path(a.replies).name, "how": r["how"]}
-        path, s = evaluate.run(a.db, qs, replay.ReplayClient(r["replies"], qs), model_id=r["model"],
-                               effort=None, out_dir=a.out, source=source)
-        print(f"\n{s['verdicts']['MATCH']}/{s['questions']} matched (replay: no tokens or cost measured)")
+        path, s = evaluate.run(a.db, qs, replay.ReplayBackend(r["replies"], qs, model=r["model"]),
+                               out_dir=a.out, source=source)
+        print(f"\n{s['verdicts']['MATCH']}/{s['questions']} matched (replay: no tokens measured)")
     else:
-        import anthropic
-        path, s = evaluate.run(a.db, qs, anthropic.Anthropic(), model_id=a.model, effort=a.effort, out_dir=a.out)
-        cost = "unknown" if s["cost_usd"] is None else f"${s['cost_usd']:.4f}"
-        print(f"\n{s['verdicts']['MATCH']}/{s['questions']} matched · fallbacks {s['fallbacks']} · "
-              f"tokens in {s['tokens']['input_tokens']} out {s['tokens']['output_tokens']} · est. cost {cost}")
+        backend = model.ClaudeCLI(model=a.model, effort=a.effort, binary=a.claude)
+        source = {"kind": "claude-cli", "cli_version": backend.version(),
+                  "argv": model.command("<system prompt>", a.model, a.effort, a.claude)}
+        path, s = evaluate.run(a.db, qs, backend, out_dir=a.out, source=source, effort=a.effort)
+        print(f"\n{s['verdicts']['MATCH']}/{s['questions']} matched · model errors (no reply) "
+              f"{s['verdicts']['MODEL_ERROR']} · served by another model {s['fallbacks']} · "
+              f"tokens in {s['tokens']['input_tokens']} out {s['tokens']['output_tokens']} (as reported by the CLI)")
     print(f"Saved {path}\nNext: python -m checkedsql labels {path}")
-    return 0
+    return 2 if s["stopped"] else 0
 
 
 def cmd_labels(a):
@@ -102,13 +105,14 @@ def main(argv=None):
     r.add_argument("--limit", type=int)
     r.add_argument("--ids", type=int, nargs="+", help="only these question ids")
     r.add_argument("--model", default=model.DEFAULT_MODEL)
-    r.add_argument("--effort", default=model.DEFAULT_EFFORT, choices=["low", "medium", "high", "xhigh", "max"])
-    r.add_argument("--replies", help="replies file to score offline instead of calling the API")
-    r.add_argument("--out", default=str(ROOT / "results"))
+    r.add_argument("--effort", default=model.DEFAULT_EFFORT, choices=model.EFFORTS)
+    r.add_argument("--claude", default="claude", help="path to the Claude Code CLI (default: claude on PATH)")
+    r.add_argument("--replies", help="replies file to score offline instead of calling a model")
+    r.add_argument("--out", default=str(ROOT / "output" / "runs"))
     r.set_defaults(fn=cmd_run)
     for name, fn in (("labels", cmd_labels), ("report", cmd_report)):
         s = sub.add_parser(name)
-        s.add_argument("run", help="path to results/run_<time>.json")
+        s.add_argument("run", help="path to output/runs/run_<time>.json")
         s.set_defaults(fn=fn)
     a = p.parse_args(argv)
     return a.fn(a)

@@ -7,7 +7,10 @@ Verdicts:
   REFUSED             the model replied CANNOT_ANSWER
   CONTRACT_VIOLATION  the reply broke the contract (fences, prose, two statements, ...);
                       the SQL inside is still run and its would-be verdict recorded
-  MODEL_REFUSAL       the API declined the request (stop_reason "refusal")
+  MODEL_REFUSAL       the model declined the request (stop reason "refusal")
+  MODEL_ERROR         no reply came back (login, network, timeout, unreadable CLI output).
+                      An error, never scored as a wrong answer or an empty one
+  NOT_RUN             the run stopped before this question (see the summary's "stopped")
   GOLD_ERROR          the gold query itself failed: a checker bug, not a model error
 Every non-MATCH row then gets a failure category by hand (see labels.py).
 """
@@ -15,10 +18,11 @@ import datetime
 import json
 from pathlib import Path
 
-from . import compare, contract, db, model
+from . import compare, contract, db
 
 VERDICTS = ("MATCH", "WRONG_RESULT", "SQL_ERROR", "REFUSED", "CONTRACT_VIOLATION",
-            "MODEL_REFUSAL", "GOLD_ERROR")
+            "MODEL_REFUSAL", "MODEL_ERROR", "NOT_RUN", "GOLD_ERROR")
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
 def _judge_sql(conn, sql, gold_rows):
@@ -29,20 +33,29 @@ def _judge_sql(conn, sql, gold_rows):
     return ("MATCH" if ok else "WRONG_RESULT"), reason, rows
 
 
-def evaluate_one(conn, client, system, q, model_id, effort):
-    gold_rows, gold_err = db.run(conn, q["gold_sql"])
-    reply = model.ask(client, system, q["question"], model=model_id, effort=effort)
-    row = {"id": q["id"], "tag": q["tag"], "question": q["question"], "gold_sql": q["gold_sql"],
-           "reply": reply.text, "stop_reason": reply.stop_reason, "served_by": reply.served_by,
-           "fell_back": reply.fell_back, "request_id": reply.request_id, "usage": reply.usage,
-           "cost_usd": reply.cost_usd, "model_sql": None, "contract_problems": [],
-           "verdict": None, "detail": None, "would_be": None, "pred_rows_sample": None}
+def _row(q):
+    return {"id": q["id"], "tag": q["tag"], "question": q["question"], "gold_sql": q["gold_sql"],
+            "reply": None, "stop_reason": None, "served_by": None, "fell_back": False,
+            "request_id": None, "usage": dict.fromkeys(TOKEN_KEYS), "model_sql": None,
+            "contract_problems": [], "verdict": None, "detail": None, "would_be": None,
+            "pred_rows_sample": None}
 
+
+def evaluate_one(conn, backend, system, q):
+    row = _row(q)
+    gold_rows, gold_err = db.run(conn, q["gold_sql"])
     if gold_err:
         row.update(verdict="GOLD_ERROR", detail=gold_err)
         return row
+    reply = backend.ask(system, q["question"])
+    row.update(reply=reply.text, stop_reason=reply.stop_reason, served_by=reply.served_by,
+               fell_back=reply.fell_back, request_id=reply.request_id,
+               usage={k: reply.usage.get(k) for k in TOKEN_KEYS})
+    if reply.error:
+        row.update(verdict="MODEL_ERROR", detail=reply.error)
+        return row
     if reply.stop_reason == "refusal":
-        row.update(verdict="MODEL_REFUSAL", detail="API declined the request")
+        row.update(verdict="MODEL_REFUSAL", detail="the model declined the request")
         return row
 
     kind, sql, problems = contract.check(reply.text)
@@ -70,30 +83,40 @@ def _total(values):
     return None if any(v is None for v in values) else sum(values)
 
 
-def run(db_path, questions, client, model_id=model.DEFAULT_MODEL, effort=model.DEFAULT_EFFORT,
-        out_dir="results", echo=print, source=None):
-    """source: None for a live API run, or a dict describing a replay (see replay.py)."""
+def run(db_path, questions, backend, out_dir="output/runs", echo=print, source=None, effort=None):
+    """backend: model.ClaudeCLI or replay.ReplayBackend (anything with .ask(system, question) -> Reply).
+
+    Stop condition: if the very first model call fails (no login, blocked network, CLI
+    missing), the run stops there and the remaining questions are recorded as NOT_RUN,
+    instead of failing the same way 20 times.
+    """
     conn = db.connect(db_path)
     system = contract.system_prompt(db.schema(conn))
     started = datetime.datetime.now().astimezone()
-    rows = []
+    rows, stopped = [], None
     for q in questions:
-        r = evaluate_one(conn, client, system, q, model_id, effort)
+        if stopped:
+            r = _row(q)
+            r.update(verdict="NOT_RUN", detail=stopped)
+        else:
+            r = evaluate_one(conn, backend, system, q)
+            if r["verdict"] == "MODEL_ERROR" and not any(x["reply"] is not None for x in rows):
+                stopped = f"stopped after question {q['id']}: the first model call failed ({r['detail']})"
         rows.append(r)
-        flag = " (fallback: %s)" % r["served_by"] if r["fell_back"] else ""
+        flag = " (served by: %s)" % r["served_by"] if r["fell_back"] else ""
         echo(f"[{q['id']:>2}] {r['verdict']:<18} {q['question']}{flag}")
+    if stopped:
+        echo(f"\nSTOPPED: {stopped}")
 
-    costs = [r["cost_usd"] for r in rows]
     summary = {
         "run_at": started.isoformat(timespec="seconds"),
-        "source": source or {"kind": "api"},
-        "model": model_id, "effort": effort, "db": Path(db_path).name,
+        "source": source or {"kind": getattr(backend, "kind", "unknown")},
+        "model": backend.model, "effort": effort, "db": Path(db_path).name,
         "questions": len(rows),
+        "stopped": stopped,
         "verdicts": {v: sum(r["verdict"] == v for r in rows) for v in VERDICTS},
         "fallbacks": sum(r["fell_back"] for r in rows),
-        "tokens": {k: _total(r["usage"].get(k) for r in rows)
-                   for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")},
-        "cost_usd": round(sum(costs), 4) if all(c is not None for c in costs) else None,
+        "tokens": {k: _total(r["usage"].get(k) for r in rows if r["verdict"] != "NOT_RUN") for k in TOKEN_KEYS},
         "system_prompt": system,
     }
     out = Path(out_dir)

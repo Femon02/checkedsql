@@ -51,24 +51,20 @@ Needs Python 3.10 or later.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest -q                                          # 28 offline tests, no key needed
+pip install -r requirements.txt && pip install -e .
+python -m pytest -q                                          # offline tests, no key, no login
 python -m checkedsql check-gold                              # are the gold answers sound?
 python -m checkedsql check-wrong                             # would a wrong answer be caught? (exits 1: one blind spot)
 python -m checkedsql run --replies replays/claude-code-subagents.json   # rescore the recorded replies
-python -m checkedsql report results/run_<time>.json
+python -m checkedsql report output/runs/run_<time>.json
 ```
 
-With an API key (`export ANTHROPIC_API_KEY=...`), run a live evaluation, starting with one question:
+A live run calls Claude through the Claude Code CLI (`claude -p`) with your own Claude login. It needs no API key and
+never reads one. Start with one question:
 
 ```bash
 python -m checkedsql run --limit 1      # then: python -m checkedsql run
 ```
-
-Each live call records the tokens used, an estimated cost (from the price table in `checkedsql/model.py`;
-check current pricing), and which model actually served it. If a request is declined, the API's
-server-side fallback can re-run it on another model. That would change what is being evaluated, so every row
-records `served_by`, and the report counts fallbacks separately.
 
 ## How it works
 
