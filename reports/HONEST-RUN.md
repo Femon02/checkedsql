@@ -225,6 +225,8 @@ Saved /Users/femon/Documents/checkedsql/output/runs/run_20261215-212430.md
 The ethics gate passed before the call; otherwise `run` would have refused. The CLI 2.1.49 message reads like a
 login problem, but `claude auth status` shows me logged in. A newer CLI (2.1.345) gives the actual reason: "the
 network this request came from isn't allowed". I did not use a VPN or proxy to get around it.
+On 2026-12-21 I retried five times (RUN_LOG.md entries at 18:56, 19:01, 19:12, 19:16 and 19:26, the last one
+recorded uncut for the project video); every call got the same 403 and was logged as MODEL_ERROR.
 **No live score exists yet.** The replay's 20/20 is not a live result and is not reported as one. To finish it,
 from an allowed network:
 

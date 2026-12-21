@@ -102,7 +102,8 @@ of "not measured". That file is corrected, with a visible note in it.
 **The live run.** Not done yet. On 2026-12-15 every `claude -p` call from my network was blocked with HTTP 403:
 "the network this request came from isn't allowed". The harness records that as MODEL_ERROR and stops after the
 first question instead of scoring 20 failures. I did not work around the block. The live run is the next step,
-from an allowed network.
+from an allowed network. I retried on 2026-12-21: five more `run --limit 1` calls, all logged in `RUN_LOG.md`
+(the last one shown live, uncut, in the [project video](https://github.com/Femon02/info-7375-computational-skepticism-for-ai/blob/main/fall-2026/yuhao-f/final-project/checkedsql-final-video.mp4)), and all five got the same 403.
 
 What the validation does **not** show is in [the card](docs/checkedsql.card.md#what-it-cannot-verify) and in
 [reports/ATTESTATION.md](reports/ATTESTATION.md).

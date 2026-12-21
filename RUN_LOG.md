@@ -419,3 +419,11 @@ Appended automatically by `python -m checkedsql`, one entry per run. Do not edit
 - Result: 0/1 matched · no reply 1 · not run 0 · served by another model 0 · tokens in 0 out 0 (as reported by the CLI) · claude -p, model `claude-opus-5-5`, CLI `2.1.49 (Claude Code)` · STOPPED: stopped after question 1: the first model call failed (Failed to authenticate. API Error: 403 {"error":{"type":"forbidden","message":"Request not allowed"}})
 - Audit: `output/runs/run_20261221-192654.json`
 - Audit: `output/runs/run_20261221-192654.md`
+
+## 2026-12-21T19:36:25+08:00 · doctor
+
+- Command: `python -m checkedsql doctor`
+- Commit: `7ee95f7` (plus uncommitted changes)
+- Python: 3.12.15
+- Result: Ethics gate: PASS · 11/11 checks pass
+- Audit: `output/checks/doctor_20261221-193625.json`

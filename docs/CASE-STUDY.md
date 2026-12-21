@@ -89,7 +89,14 @@ blind spots show that this is a real gap, not a theoretical one.
 The 20 model replies scored so far are a **replay**. They came from 20 isolated Claude Code subagents, each given
 only the system prompt and one question, and were recorded verbatim. They score 20/20 on both databases. The live
 `claude -p` run was blocked by my network on 2026-12-15 (HTTP 403, "the network this request came from isn't
-allowed"), and the harness recorded it as such instead of scoring it. The live run is the next step.
+allowed"), and the harness recorded it as such instead of scoring it. Five retries on 2026-12-21 got the same 403. The live
+run is the next step.
+
+## Demo
+
+- [Project video](https://github.com/Femon02/info-7375-computational-skepticism-for-ai/blob/main/fall-2026/yuhao-f/final-project/checkedsql-final-video.mp4) (3:15), with an uncut live terminal segment: the tests, the ethics gate, the
+  wrong-answer check, the replay and the blocked live call, as they ran.
+- [The pull request](https://github.com/Femon02/checkedsql/pull/1) with the full diff.
 
 ## Try it
 
