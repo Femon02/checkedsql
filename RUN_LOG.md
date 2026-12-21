@@ -194,3 +194,93 @@ Appended automatically by `python -m checkedsql`, one entry per run. Do not edit
 - Python: 3.12.15
 - Result: Ethics gate: PASS · 11/11 checks pass
 - Audit: `output/checks/doctor_20261215-213941.json`
+
+## 2026-12-21T18:55:10+08:00 · doctor
+
+- Command: `python -m checkedsql doctor`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Result: Ethics gate: PASS · 11/11 checks pass
+- Audit: `output/checks/doctor_20261221-185510.json`
+
+## 2026-12-21T18:55:28+08:00 · check-wrong
+
+- Command: `python -m checkedsql check-wrong`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `data/wrong_answers.json` sha256 `8cf910e12a405691`
+- Result: Wrong answers caught: 16/18 (2 only by a variant) · blind spots: 2 [databases: original, quantity-varied] (questions 7, 17)
+- Audit: `output/checks/check-wrong_20261221-185528.json`
+
+## 2026-12-21T18:56:05+08:00 · run
+
+- Command: `python -m checkedsql run --replies replays/claude-code-subagents.json`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `replays/claude-code-subagents.json` sha256 `4ac3c84a36769cab`
+- Result: 20/20 matched (replay of `claude-code-subagents.json`: no tokens measured)
+- Audit: `output/runs/run_20261221-185605.json`
+- Audit: `output/runs/run_20261221-185605.md`
+
+## 2026-12-21T18:56:48+08:00 · run
+
+- Command: `python -m checkedsql run --limit 1`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Result: 0/1 matched · no reply 1 · not run 0 · served by another model 0 · tokens in 0 out 0 (as reported by the CLI) · claude -p, model `claude-opus-5-5`, CLI `2.1.49 (Claude Code)` · STOPPED: stopped after question 1: the first model call failed (Failed to authenticate. API Error: 403 {"error":{"type":"forbidden","message":"Request not allowed"}})
+- Audit: `output/runs/run_20261221-185646.json`
+- Audit: `output/runs/run_20261221-185646.md`
+
+## 2026-12-21T18:59:31+08:00 · doctor
+
+- Command: `python -m checkedsql doctor`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Result: Ethics gate: PASS · 11/11 checks pass
+- Audit: `output/checks/doctor_20261221-185931.json`
+
+## 2026-12-21T18:59:56+08:00 · check-wrong
+
+- Command: `python -m checkedsql check-wrong`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `data/wrong_answers.json` sha256 `8cf910e12a405691`
+- Result: Wrong answers caught: 16/18 (2 only by a variant) · blind spots: 2 [databases: original, quantity-varied] (questions 7, 17)
+- Audit: `output/checks/check-wrong_20261221-185956.json`
+
+## 2026-12-21T19:00:31+08:00 · run
+
+- Command: `python -m checkedsql run --replies replays/claude-code-subagents.json`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Input: `replays/claude-code-subagents.json` sha256 `4ac3c84a36769cab`
+- Result: 20/20 matched (replay of `claude-code-subagents.json`: no tokens measured)
+- Audit: `output/runs/run_20261221-190031.json`
+- Audit: `output/runs/run_20261221-190031.md`
+
+## 2026-12-21T19:01:03+08:00 · run
+
+- Command: `python -m checkedsql run --limit 1`
+- Commit: `78fc144`
+- Python: 3.12.15
+- Input: `data/Chinook_Sqlite.sqlite` sha256 `bdf635be69850bd3`
+- Input: `data/questions.json` sha256 `0f3298dafcec23de`
+- Input: `data/variants.json` sha256 `405e7790212cf048`
+- Result: 0/1 matched · no reply 1 · not run 0 · served by another model 0 · tokens in 0 out 0 (as reported by the CLI) · claude -p, model `claude-opus-5-5`, CLI `2.1.49 (Claude Code)` · STOPPED: stopped after question 1: the first model call failed (Failed to authenticate. API Error: 403 {"error":{"type":"forbidden","message":"Request not allowed"}})
+- Audit: `output/runs/run_20261221-190101.json`
+- Audit: `output/runs/run_20261221-190101.md`
