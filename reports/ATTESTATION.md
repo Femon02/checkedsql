@@ -121,4 +121,4 @@ repository, which is why the gate does not sign this attestation.
 I have read this attestation, the README and `reports/HONEST-RUN.md`. To my knowledge every number they state
 comes from the record named for it, and nothing in this repository is private.
 
-Signed: ____________________ (Yuhao Fu)  Date: ____________
+Signed: ________Yuhao Fu____________   Date: ____2026-12-21________
