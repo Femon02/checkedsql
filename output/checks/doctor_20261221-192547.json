@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "P1 no credential in files Git would commit",
+      "ok": true,
+      "detail": "110 text files scanned (99 tracked, 12 untracked)",
+      "failures": []
+    },
+    {
+      "check": "P2 no credential in the Git history",
+      "ok": true,
+      "detail": "18 commits scanned (every line ever added)",
+      "failures": []
+    },
+    {
+      "check": "P3 no credential-type file tracked",
+      "ok": true,
+      "detail": "99 tracked files",
+      "failures": []
+    },
+    {
+      "check": "P4 no email address in tracked text files",
+      "ok": true,
+      "detail": "personal data check; the .sqlite sample data is binary and fictional (data/NOTICE.md)",
+      "failures": []
+    },
+    {
+      "check": "P5 no code reads an API key",
+      "ok": true,
+      "detail": "src/ scanned for SDK imports and environment reads",
+      "failures": []
+    },
+    {
+      "check": "P6 untracked files listed (not a failure)",
+      "ok": true,
+      "detail": "12 untracked, not ignored: output/checks/check-wrong_20261221-191104.json, output/checks/check-wrong_20261221-191557.json, output/checks/doctor_20261221-191043.json, output/checks/doctor_20261221-191539.json, output/runs/run_20261221-191136.json, output/runs/run_20261221-191136.md, output/runs/run_20261221-191202.json, output/runs/run_20261221-191202.md, output/runs/run_20261221-191627.json, output/runs/run_20261221-191627.md",
+      "failures": []
+    },
+    {
+      "check": "H1 every run says where its answers came from",
+      "ok": true,
+      "detail": "14 runs",
+      "failures": []
+    },
+    {
+      "check": "H2 no run records a measurement it did not make",
+      "ok": true,
+      "detail": "14 runs",
+      "failures": []
+    },
+    {
+      "check": "H3 every headline number recomputes and appears where claimed",
+      "ok": true,
+      "detail": "7 claims in docs/CLAIMS.json",
+      "failures": []
+    },
+    {
+      "check": "H4 no placeholder text in README, docs or reports",
+      "ok": true,
+      "detail": "README.md, AGENTS.md, docs/*.md, reports/*.md",
+      "failures": []
+    },
+    {
+      "check": "H5 every run since the log started has a RUN_LOG.md entry",
+      "ok": true,
+      "detail": "13 runs checked; 1 predate the log (run_20261106-170720.json)",
+      "failures": []
+    }
+  ]
+}
