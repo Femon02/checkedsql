@@ -1,0 +1,68 @@
+[
+  {
+    "id": "gold",
+    "value": "0 errors, 0 ties, 40 checks",
+    "text": "**0 errors, 0 ties, 40 checks**",
+    "appears_in": [
+      "README.md"
+    ],
+    "source": "python -m checkedsql check-gold (gold.check_suite on the original and every variant)"
+  },
+  {
+    "id": "wrong_original",
+    "value": "14/18",
+    "text": "14/18 caught",
+    "appears_in": [
+      "README.md",
+      "docs/CASE-STUDY.md"
+    ],
+    "source": "python -m checkedsql check-wrong --no-variants"
+  },
+  {
+    "id": "wrong_suite",
+    "value": "16/18",
+    "text": "16/18 caught",
+    "appears_in": [
+      "README.md",
+      "docs/CASE-STUDY.md"
+    ],
+    "source": "python -m checkedsql check-wrong"
+  },
+  {
+    "id": "blind_spots",
+    "value": "7, 17",
+    "text": "Remaining blind spots: questions 7, 17",
+    "appears_in": [
+      "README.md"
+    ],
+    "source": "python -m checkedsql check-wrong (the MISSED lines)"
+  },
+  {
+    "id": "right_suite",
+    "value": "11/11",
+    "text": "11/11 accepted",
+    "appears_in": [
+      "README.md",
+      "docs/CASE-STUDY.md"
+    ],
+    "source": "python -m checkedsql check-right"
+  },
+  {
+    "id": "replay_suite",
+    "value": "20/20",
+    "text": "20/20 on both databases",
+    "appears_in": [
+      "README.md"
+    ],
+    "source": "python -m checkedsql run --replies replays/claude-code-subagents.json"
+  },
+  {
+    "id": "replay_identical_to_gold",
+    "value": "8 of the 20",
+    "text": "8 of the 20 replies are word for word the gold SQL",
+    "appears_in": [
+      "README.md"
+    ],
+    "source": "python -m checkedsql run --replies replays/claude-code-subagents.json (summary.identical_to_gold)"
+  }
+]

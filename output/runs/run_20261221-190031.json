@@ -1,15 +1,29 @@
 {
   "summary": {
-    "run_at": "2026-11-06T17:07:20-05:00",
+    "run_at": "2026-12-21T19:00:31+08:00",
     "source": {
       "kind": "replay",
       "file": "claude-code-subagents.json",
-      "how": "Each question was answered by a separate fresh Claude Code subagent (Claude Opus 5.5, 2026-11-06) that saw only the system prompt and that one question; no API call, no gold answers, no tools beyond reading its prompt file. Replies are recorded verbatim."
+      "how": "Each question was answered by a separate fresh Claude Code subagent (Claude Opus 5.5, 2026-11-06) that saw only the system prompt and that one question; no API call, no gold answers, no tools beyond reading its prompt file. Replies are recorded verbatim.",
+      "database_pinned": true
     },
     "model": "claude-opus-5-5",
     "effort": null,
     "db": "Chinook_Sqlite.sqlite",
     "questions": 20,
+    "suite": [
+      {
+        "name": "original",
+        "why": "the database as published",
+        "sha256": "bdf635be69850bd3be09c9a2dbeef7ddfb80036bd3ef3381383cd03b61e4a61a"
+      },
+      {
+        "name": "quantity-varied",
+        "why": "Every InvoiceLine.Quantity in Chinook is 1, so a query that forgets Quantity matches by accident (question 16, found 2026-11-06). This copy sets Quantity to 1, 2 or 3 and recomputes each Invoice.Total from its lines, so the data stays consistent: a correct query that gets money from invoice lines and one that gets it from invoice totals still agree.",
+        "sha256": "8368ed4743cb9fd01c31ccd49922cffc9443f2064e95caf3dace67a7df1c5ad3"
+      }
+    ],
+    "stopped": null,
     "verdicts": {
       "MATCH": 20,
       "WRONG_RESULT": 0,
@@ -17,16 +31,18 @@
       "REFUSED": 0,
       "CONTRACT_VIOLATION": 0,
       "MODEL_REFUSAL": 0,
+      "MODEL_ERROR": 0,
+      "NOT_RUN": 0,
       "GOLD_ERROR": 0
     },
     "fallbacks": 0,
+    "identical_to_gold": 8,
     "tokens": {
       "input_tokens": null,
       "output_tokens": null,
-      "cache_read_input_tokens": 0,
-      "cache_creation_input_tokens": 0
+      "cache_read_input_tokens": null,
+      "cache_creation_input_tokens": null
     },
-    "cost_usd": null,
     "system_prompt": "You translate English questions into SQLite queries for the database below.\n\nCONTRACT:\n- Reply with exactly one SQLite SELECT statement (it may start with WITH) and nothing else:\n  no markdown, no code fences, no comments, no explanation.\n- Use only the tables and columns in the schema.\n- If the question cannot be answered from this schema, reply with exactly: CANNOT_ANSWER\n\nSCHEMA:\nCREATE TABLE [Album]\n(\n    [AlbumId] INTEGER  NOT NULL,\n    [Title] NVARCHAR(160)  NOT NULL,\n    [ArtistId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_Album] PRIMARY KEY  ([AlbumId]),\n    FOREIGN KEY ([ArtistId]) REFERENCES [Artist] ([ArtistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Artist]\n(\n    [ArtistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Artist] PRIMARY KEY  ([ArtistId])\n)\n\nCREATE TABLE [Customer]\n(\n    [CustomerId] INTEGER  NOT NULL,\n    [FirstName] NVARCHAR(40)  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [Company] NVARCHAR(80),\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60)  NOT NULL,\n    [SupportRepId] INTEGER,\n    CONSTRAINT [PK_Customer] PRIMARY KEY  ([CustomerId]),\n    FOREIGN KEY ([SupportRepId]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Employee]\n(\n    [EmployeeId] INTEGER  NOT NULL,\n    [LastName] NVARCHAR(20)  NOT NULL,\n    [FirstName] NVARCHAR(20)  NOT NULL,\n    [Title] NVARCHAR(30),\n    [ReportsTo] INTEGER,\n    [BirthDate] DATETIME,\n    [HireDate] DATETIME,\n    [Address] NVARCHAR(70),\n    [City] NVARCHAR(40),\n    [State] NVARCHAR(40),\n    [Country] NVARCHAR(40),\n    [PostalCode] NVARCHAR(10),\n    [Phone] NVARCHAR(24),\n    [Fax] NVARCHAR(24),\n    [Email] NVARCHAR(60),\n    CONSTRAINT [PK_Employee] PRIMARY KEY  ([EmployeeId]),\n    FOREIGN KEY ([ReportsTo]) REFERENCES [Employee] ([EmployeeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Genre]\n(\n    [GenreId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Genre] PRIMARY KEY  ([GenreId])\n)\n\nCREATE TABLE [Invoice]\n(\n    [InvoiceId] INTEGER  NOT NULL,\n    [CustomerId] INTEGER  NOT NULL,\n    [InvoiceDate] DATETIME  NOT NULL,\n    [BillingAddress] NVARCHAR(70),\n    [BillingCity] NVARCHAR(40),\n    [BillingState] NVARCHAR(40),\n    [BillingCountry] NVARCHAR(40),\n    [BillingPostalCode] NVARCHAR(10),\n    [Total] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Invoice] PRIMARY KEY  ([InvoiceId]),\n    FOREIGN KEY ([CustomerId]) REFERENCES [Customer] ([CustomerId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [InvoiceLine]\n(\n    [InvoiceLineId] INTEGER  NOT NULL,\n    [InvoiceId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    [Quantity] INTEGER  NOT NULL,\n    CONSTRAINT [PK_InvoiceLine] PRIMARY KEY  ([InvoiceLineId]),\n    FOREIGN KEY ([InvoiceId]) REFERENCES [Invoice] ([InvoiceId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [MediaType]\n(\n    [MediaTypeId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_MediaType] PRIMARY KEY  ([MediaTypeId])\n)\n\nCREATE TABLE [Playlist]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(120),\n    CONSTRAINT [PK_Playlist] PRIMARY KEY  ([PlaylistId])\n)\n\nCREATE TABLE [PlaylistTrack]\n(\n    [PlaylistId] INTEGER  NOT NULL,\n    [TrackId] INTEGER  NOT NULL,\n    CONSTRAINT [PK_PlaylistTrack] PRIMARY KEY  ([PlaylistId], [TrackId]),\n    FOREIGN KEY ([PlaylistId]) REFERENCES [Playlist] ([PlaylistId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([TrackId]) REFERENCES [Track] ([TrackId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n\nCREATE TABLE [Track]\n(\n    [TrackId] INTEGER  NOT NULL,\n    [Name] NVARCHAR(200)  NOT NULL,\n    [AlbumId] INTEGER,\n    [MediaTypeId] INTEGER  NOT NULL,\n    [GenreId] INTEGER,\n    [Composer] NVARCHAR(220),\n    [Milliseconds] INTEGER  NOT NULL,\n    [Bytes] INTEGER,\n    [UnitPrice] NUMERIC(10,2)  NOT NULL,\n    CONSTRAINT [PK_Track] PRIMARY KEY  ([TrackId]),\n    FOREIGN KEY ([AlbumId]) REFERENCES [Album] ([AlbumId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([GenreId]) REFERENCES [Genre] ([GenreId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION,\n    FOREIGN KEY ([MediaTypeId]) REFERENCES [MediaType] ([MediaTypeId]) \n\t\tON DELETE NO ACTION ON UPDATE NO ACTION\n)\n"
   },
   "results": [
@@ -37,16 +53,15 @@
       "gold_sql": "SELECT COUNT(*) FROM Artist;",
       "reply": "SELECT COUNT(*) FROM Artist",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Artist",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -56,7 +71,8 @@
         [
           275
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 2,
@@ -65,16 +81,15 @@
       "gold_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock';",
       "reply": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -84,7 +99,8 @@
         [
           1297
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 3,
@@ -93,16 +109,15 @@
       "gold_sql": "SELECT al.Title FROM Album al JOIN Artist ar ON al.ArtistId = ar.ArtistId WHERE ar.Name = 'AC/DC';",
       "reply": "SELECT Album.Title FROM Album JOIN Artist ON Album.ArtistId = Artist.ArtistId WHERE Artist.Name = 'AC/DC'",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT Album.Title FROM Album JOIN Artist ON Album.ArtistId = Artist.ArtistId WHERE Artist.Name = 'AC/DC'",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -115,7 +130,8 @@
         [
           "Let There Be Rock"
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 4,
@@ -124,16 +140,15 @@
       "gold_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil';",
       "reply": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil'",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil'",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -143,7 +158,8 @@
         [
           5
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 5,
@@ -152,16 +168,15 @@
       "gold_sql": "SELECT SUM(Total) FROM Invoice;",
       "reply": "SELECT SUM(Total) FROM Invoice",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT SUM(Total) FROM Invoice",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -171,7 +186,8 @@
         [
           2328.6
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 6,
@@ -180,16 +196,15 @@
       "gold_sql": "SELECT BillingCountry, SUM(Total) FROM Invoice GROUP BY BillingCountry;",
       "reply": "SELECT BillingCountry, SUM(Total) AS TotalAmount FROM Invoice GROUP BY BillingCountry",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT BillingCountry, SUM(Total) AS TotalAmount FROM Invoice GROUP BY BillingCountry",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -216,7 +231,8 @@
           "Brazil",
           190.1
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 7,
@@ -225,16 +241,15 @@
       "gold_sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY SUM(Total) DESC LIMIT 1;",
       "reply": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY SUM(Total) DESC LIMIT 1",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT BillingCountry FROM Invoice GROUP BY BillingCountry ORDER BY SUM(Total) DESC LIMIT 1",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -244,7 +259,8 @@
         [
           "USA"
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 8,
@@ -253,16 +269,15 @@
       "gold_sql": "SELECT m.Name, COUNT(*) FROM Track t JOIN MediaType m ON t.MediaTypeId = m.MediaTypeId GROUP BY m.MediaTypeId;",
       "reply": "SELECT MediaType.Name, COUNT(Track.TrackId) AS TrackCount FROM MediaType LEFT JOIN Track ON Track.MediaTypeId = MediaType.MediaTypeId GROUP BY MediaType.MediaTypeId, MediaType.Name",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT MediaType.Name, COUNT(Track.TrackId) AS TrackCount FROM MediaType LEFT JOIN Track ON Track.MediaTypeId = MediaType.MediaTypeId GROUP BY MediaType.MediaTypeId, MediaType.Name",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -289,7 +304,8 @@
           "AAC audio file",
           11
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 9,
@@ -298,16 +314,15 @@
       "gold_sql": "SELECT AVG(Milliseconds) / 1000.0 FROM Track;",
       "reply": "SELECT AVG(Milliseconds) / 1000.0 FROM Track",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT AVG(Milliseconds) / 1000.0 FROM Track",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -317,7 +332,8 @@
         [
           393.59921210391093
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 10,
@@ -326,16 +342,15 @@
       "gold_sql": "SELECT e.FirstName, e.LastName FROM Employee e JOIN Employee m ON e.ReportsTo = m.EmployeeId WHERE m.FirstName = 'Nancy' AND m.LastName = 'Edwards';",
       "reply": "SELECT e.FirstName, e.LastName FROM Employee e JOIN Employee m ON e.ReportsTo = m.EmployeeId WHERE m.FirstName = 'Nancy' AND m.LastName = 'Edwards'",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT e.FirstName, e.LastName FROM Employee e JOIN Employee m ON e.ReportsTo = m.EmployeeId WHERE m.FirstName = 'Nancy' AND m.LastName = 'Edwards'",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -354,7 +369,8 @@
           "Steve",
           "Johnson"
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 11,
@@ -363,16 +379,15 @@
       "gold_sql": "SELECT strftime('%Y', InvoiceDate), COUNT(*) FROM Invoice GROUP BY 1;",
       "reply": "SELECT strftime('%Y', InvoiceDate) AS Year, COUNT(*) AS InvoiceCount FROM Invoice GROUP BY strftime('%Y', InvoiceDate) ORDER BY Year",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT strftime('%Y', InvoiceDate) AS Year, COUNT(*) AS InvoiceCount FROM Invoice GROUP BY strftime('%Y', InvoiceDate) ORDER BY Year",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -399,7 +414,8 @@
           "2013",
           80
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 12,
@@ -408,16 +424,15 @@
       "gold_sql": "SELECT PlaylistId, Name FROM Playlist WHERE PlaylistId NOT IN (SELECT PlaylistId FROM PlaylistTrack);",
       "reply": "SELECT p.PlaylistId, p.Name FROM Playlist p WHERE NOT EXISTS (SELECT 1 FROM PlaylistTrack pt WHERE pt.PlaylistId = p.PlaylistId)",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT p.PlaylistId, p.Name FROM Playlist p WHERE NOT EXISTS (SELECT 1 FROM PlaylistTrack pt WHERE pt.PlaylistId = p.PlaylistId)",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -440,7 +455,8 @@
           7,
           "Movies"
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 13,
@@ -449,16 +465,15 @@
       "gold_sql": "SELECT e.FirstName, e.LastName, COUNT(c.CustomerId) FROM Employee e JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId;",
       "reply": "SELECT e.FirstName, e.LastName, COUNT(c.CustomerId) AS CustomerCount FROM Employee e JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId, e.FirstName, e.LastName",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT e.FirstName, e.LastName, COUNT(c.CustomerId) AS CustomerCount FROM Employee e JOIN Customer c ON c.SupportRepId = e.EmployeeId GROUP BY e.EmployeeId, e.FirstName, e.LastName",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -480,7 +495,8 @@
           "Johnson",
           18
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 14,
@@ -489,16 +505,15 @@
       "gold_sql": "SELECT Name FROM Track ORDER BY Milliseconds DESC LIMIT 1;",
       "reply": "SELECT Name FROM Track ORDER BY Milliseconds DESC LIMIT 1",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT Name FROM Track ORDER BY Milliseconds DESC LIMIT 1",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -508,7 +523,8 @@
         [
           "Occupation / Precipice"
         ]
-      ]
+      ],
+      "identical_to_gold": true
     },
     {
       "id": 15,
@@ -517,16 +533,15 @@
       "gold_sql": "SELECT COUNT(DISTINCT al.ArtistId) FROM Track t JOIN Album al ON t.AlbumId = al.AlbumId JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Jazz';",
       "reply": "SELECT COUNT(DISTINCT Album.ArtistId) FROM Track JOIN Genre ON Track.GenreId = Genre.GenreId JOIN Album ON Track.AlbumId = Album.AlbumId WHERE Genre.Name = 'Jazz'",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT COUNT(DISTINCT Album.ArtistId) FROM Track JOIN Genre ON Track.GenreId = Genre.GenreId JOIN Album ON Track.AlbumId = Album.AlbumId WHERE Genre.Name = 'Jazz'",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -536,7 +551,8 @@
         [
           10
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 16,
@@ -545,16 +561,15 @@
       "gold_sql": "SELECT g.Name, SUM(il.UnitPrice * il.Quantity) FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.GenreId;",
       "reply": "SELECT g.Name, SUM(il.UnitPrice * il.Quantity) AS Revenue FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.GenreId, g.Name",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT g.Name, SUM(il.UnitPrice * il.Quantity) AS Revenue FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.GenreId, g.Name",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -581,7 +596,8 @@
           "Rock And Roll",
           5.9399999999999995
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 17,
@@ -590,16 +606,15 @@
       "gold_sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId GROUP BY c.CustomerId ORDER BY SUM(i.Total) DESC LIMIT 1;",
       "reply": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId GROUP BY c.CustomerId, c.FirstName, c.LastName ORDER BY SUM(i.Total) DESC LIMIT 1",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT c.FirstName, c.LastName FROM Customer c JOIN Invoice i ON i.CustomerId = c.CustomerId GROUP BY c.CustomerId, c.FirstName, c.LastName ORDER BY SUM(i.Total) DESC LIMIT 1",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -610,7 +625,8 @@
           "Helena",
           "Holý"
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 18,
@@ -619,16 +635,15 @@
       "gold_sql": "SELECT al.Title FROM Album al JOIN Track t ON t.AlbumId = al.AlbumId GROUP BY al.AlbumId HAVING COUNT(*) > 20;",
       "reply": "SELECT a.Title FROM Album a JOIN Track t ON t.AlbumId = a.AlbumId GROUP BY a.AlbumId, a.Title HAVING COUNT(t.TrackId) > 20",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT a.Title FROM Album a JOIN Track t ON t.AlbumId = a.AlbumId GROUP BY a.AlbumId, a.Title HAVING COUNT(t.TrackId) > 20",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -650,7 +665,8 @@
         [
           "Unplugged"
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 19,
@@ -659,16 +675,15 @@
       "gold_sql": "SELECT COUNT(*) FROM Track WHERE Composer IS NULL;",
       "reply": "SELECT COUNT(*) FROM Track WHERE Composer IS NULL OR TRIM(Composer) = ''",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT COUNT(*) FROM Track WHERE Composer IS NULL OR TRIM(Composer) = ''",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -678,7 +693,8 @@
         [
           978
         ]
-      ]
+      ],
+      "identical_to_gold": false
     },
     {
       "id": 20,
@@ -687,16 +703,15 @@
       "gold_sql": "SELECT 100.0 * SUM(CASE WHEN UnitPrice = 0.99 THEN 1 ELSE 0 END) / COUNT(*) FROM Track;",
       "reply": "SELECT 100.0 * SUM(CASE WHEN UnitPrice = 0.99 THEN 1 ELSE 0 END) / COUNT(*) AS PercentagePricedAt099 FROM Track",
       "stop_reason": null,
-      "served_by": "replay",
+      "served_by": null,
       "fell_back": false,
       "request_id": null,
       "usage": {
         "input_tokens": null,
         "output_tokens": null,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 0
+        "cache_read_input_tokens": null,
+        "cache_creation_input_tokens": null
       },
-      "cost_usd": null,
       "model_sql": "SELECT 100.0 * SUM(CASE WHEN UnitPrice = 0.99 THEN 1 ELSE 0 END) / COUNT(*) AS PercentagePricedAt099 FROM Track",
       "contract_problems": [],
       "verdict": "MATCH",
@@ -706,7 +721,8 @@
         [
           93.91949757350842
         ]
-      ]
+      ],
+      "identical_to_gold": false
     }
   ]
 }
